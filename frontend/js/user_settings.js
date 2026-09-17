@@ -17,5 +17,6 @@ export function renderUserSettings(sidebar) {
     //adds or removes darkmode class to content class
     toggle.addEventListener("change", () => {
         document.querySelector(".content").classList.toggle("darkmode", toggle.checked);
+        document.querySelector("#page-top").classList.toggle("darkmode", toggle.checked);
     });
 }
