@@ -6,8 +6,9 @@
   <title>Home</title>
   <link rel="stylesheet" href="css\header.css">
   <link rel="stylesheet" href="css\page.css">
-  <link rel="stylesheet" href="css/settings.css">
+  <link rel="stylesheet" href="css\settings.css">
   <link rel="stylesheet" href="css\footer.css">
+  <link rel="stylesheet" href="css\sidebar.css">
   <link rel="icon" type="image/x-icon" href="assets\favicon.ico" />
   
 </head>
@@ -31,10 +32,20 @@
     </header>
   </div>
 
+
   <div class="page-layout">
-    <aside id="sidebar" class="sidebar">
-      <p>TicTacToe</p>
-      <p>BattleShip</p>
+    <aside class="sidebar">
+      <div class="sidebar-scroll">
+        <div class="game active">
+          <span class="game-name">Tic tac toe</span>
+          <span class="game-icon"><!-- Icon for game placed here --></span>
+        </div>
+        <div class="game">
+          <span class="game-name">Battleship</span>
+          <span class="game-icon"><!-- Icon for game placed here --> </span>
+        </div>
+        <!-- More games to come -->
+      </div>
     </aside>
     <div class="right-side">
       <main class="content">
