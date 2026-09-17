@@ -52,6 +52,12 @@ body {
 
 #page-top nav a:hover {
     color: white;
+    background-color: #FB923C;
+}
+
+#page-top.darkmode nav a:hover {
+    color: #FFFFFF;
+    background-color: #FB923C;
 }
 
 .profile-menu {
