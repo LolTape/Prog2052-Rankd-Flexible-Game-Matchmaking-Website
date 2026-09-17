@@ -23,8 +23,8 @@ func AuthCheck(next http.HandlerFunc) http.HandlerFunc {
  * Checks the authentication of request
  */
 func checkAuth(w http.ResponseWriter, r *http.Request) bool {
-	apiKey := r.Header.Get("Authorization")
-	ctx := r.Context()
+	//apiKey := r.Header.Get("Authorization")
+	//ctx := r.Context()
 
 	// Found, so true
 	return true

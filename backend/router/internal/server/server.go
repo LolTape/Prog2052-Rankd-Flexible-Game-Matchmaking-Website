@@ -18,7 +18,10 @@ func MainFunction(port string) {
 	router.HandleFunc(consts.REGISTER_PATH, pageServer.RegisterHandler)
 
 	// Set up and attach handler endpoints to router
-	router.HandleFunc(consts.DEFAULT_PATH, authentication.AuthCheck(pageServer.DefaultHandler))
+
+	// Set up and attach file server
+	fileServer := http.FileServer(http.Dir("site"))
+	router.HandleFunc(consts.DEFAULT_PATH, authentication.AuthCheck(fileServer.ServeHTTP))
 
 	// Start server
 	log.Println("Starting server on port " + port + " ...")

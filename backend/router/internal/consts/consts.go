@@ -13,6 +13,6 @@ const (
 // URL Paths as constants (for easier debugging and switching between development and production environment)
 const (
 	DEFAULT_PATH  = "/"
-	LOGIN_PATH    = "/login"
-	REGISTER_PATH = "/register"
+	LOGIN_PATH    = "/api/login"
+	REGISTER_PATH = "/api/register"
 )
