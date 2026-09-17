@@ -5,8 +5,9 @@
 }
 
 .content.darkmode {
+    color: #FFFFFF;
     flex: 1;
-    background-color: #2E3B47;
+    background-color: #1E2530
 }
 
 .page-layout {

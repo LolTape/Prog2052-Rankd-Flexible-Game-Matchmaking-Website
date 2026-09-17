@@ -5,6 +5,13 @@
     display: flex;
 }
 
+.sidebar.darkmode {
+    border: 1px solid #55677B;
+    background-color: #2E3B47;
+    width: 20%;
+    display: flex;
+}
+
 .sidebar-scroll {
   flex: 1;
   overflow-y: auto;

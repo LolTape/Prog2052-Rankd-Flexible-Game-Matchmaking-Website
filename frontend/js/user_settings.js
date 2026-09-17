@@ -20,5 +20,7 @@ export function renderUserSettings(sidebar) {
     toggle.addEventListener("change", () => {
         document.querySelector(".content").classList.toggle("darkmode", toggle.checked);
         document.querySelector("#page-top").classList.toggle("darkmode", toggle.checked);
+        document.querySelector(".sidebar").classList.toggle("darkmode", toggle.checked);
+        document.querySelector(".footer").classList.toggle("darkmode", toggle.checked);
     });
 }
