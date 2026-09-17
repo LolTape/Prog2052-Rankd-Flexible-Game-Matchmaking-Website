@@ -1,7 +1,4 @@
-.bottom-section {
-    height: 20%;
-    background-color: green;
-}
+
 
 .content {
     flex:1;
@@ -24,6 +21,7 @@
 }
 
 .sidebar {
-    background-color: grey;
+    border: 1px solid #E2E8F0;
+    background-color: #F1F5F9;
     width: 20%;
 }
