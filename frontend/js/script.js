@@ -1,4 +1,5 @@
 import { setupNavigation } from "./navigation.js";
+import "./games.js";
 
 const links = document.querySelectorAll("#page-top nav a");
 const profile = document.querySelector(".profile");

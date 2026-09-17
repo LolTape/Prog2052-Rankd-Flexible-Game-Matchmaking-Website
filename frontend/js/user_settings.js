@@ -2,12 +2,14 @@
 export function renderUserSettings(sidebar) {
         //updates the sidebar
     sidebar.innerHTML = `
-        <div class="setting-row">
-            <p>Darkmode</p>
-            <label class="toggle">
-                <input type="checkbox" id="darkmode-toggle">
-                <span class="slider"></span>
-            </label>
+        <div class="sidebar-scroll">
+            <div class="setting-row">
+                <p>Darkmode</p>
+                <label class="toggle">
+                    <input type="checkbox" id="darkmode-toggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
         </div>
     `;
 
