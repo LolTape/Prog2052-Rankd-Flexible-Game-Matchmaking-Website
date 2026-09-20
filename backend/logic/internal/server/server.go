@@ -28,18 +28,21 @@ func MainFunction(port string) {
 	_ = client
 
 	users := client.DB("brukere")
+	sessions := client.DB("sessions")
 
 	authHandler := &auth.Handler{
 		Db: users,
+		Sessions: sessions,
 	}
-
+	
 	router := http.NewServeMux()
 
 	router.HandleFunc(consts.LOGIN_PATH, authHandler.LoginHandler)
 	router.HandleFunc(consts.REGISTER_PATH, authHandler.RegisterHandler)
+	router.HandleFunc(consts.ME_PATH, authHandler.MeHandler)
 
 	log.Println("Starting server on port " + port + " ...")
-	listen_err := http.ListenAndServe(":"+port, router)
-	log.Println("Error on http listening! ", listen_err)
+	listenErr := http.ListenAndServe(":"+port, router)
+	log.Println("Error on http listening! ", listenErr)
 
 }

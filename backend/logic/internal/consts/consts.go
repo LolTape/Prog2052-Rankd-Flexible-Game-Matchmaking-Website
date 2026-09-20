@@ -13,4 +13,5 @@ const (
 	DEFAULT_PATH  = "/"
 	LOGIN_PATH    = "/api/login"
 	REGISTER_PATH = "/api/register"
+	ME_PATH = "/api/me"
 )

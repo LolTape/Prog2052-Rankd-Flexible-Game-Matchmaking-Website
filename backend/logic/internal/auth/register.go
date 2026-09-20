@@ -5,13 +5,13 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
-
 	"github.com/go-kivik/kivik/v4"
 	"golang.org/x/crypto/bcrypt"
 )
 
 type Handler struct {
 	Db *kivik.DB
+	Sessions *kivik.DB
 }
 
 func (h *Handler) RegisterHandler(w http.ResponseWriter, r *http.Request) {
@@ -45,6 +45,6 @@ func (h *Handler) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Println("Inserted with revision: ", rev) // add the username and password to the database
+	log.Println("Inserted with revision: ", rev) 
 	w.WriteHeader(http.StatusCreated)
 }
