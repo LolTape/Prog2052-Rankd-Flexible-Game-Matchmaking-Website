@@ -1,3 +1,6 @@
+import { setupNavigation } from "./navigation.js";
+import "./games.js";
+
 const links = document.querySelectorAll("#page-top nav a");
 const profile = document.querySelector(".profile");
 const image = profile.querySelector("img");
@@ -20,3 +23,5 @@ links.forEach(link => {
 image.addEventListener("click", () => {
     profile.classList.toggle("active");
 });
+
+setupNavigation();
