@@ -1,7 +1,7 @@
 
 const loginButton = document.getElementById("login-button");
 const registerButton = document.getElementById("register-button");
-const headingTitle = document.getElementById("auth-title");
+const authTitle = document.getElementById("auth-title");
 
 const loginForm = document.getElementById("login-form");
 const registerForm = document.getElementById("register-form");
@@ -11,7 +11,10 @@ const registerForm = document.getElementById("register-form");
 loginButton.addEventListener("click", () => {
     loginForm.classList.remove("hidden");
     registerForm.classList.add("hidden");
-    headingTitle.textContent = "Login"
+    headingTitle.textContent = "Login";
+
+    loginButton.style.display = "none";
+    registerButton.style.display = "block";
 });
 
 // Bytter til register hvis man skal registrere for første gang
@@ -19,6 +22,9 @@ registerButton.addEventListener("click", () => {
     loginForm.classList.add("hidden");
     registerForm.classList.remove("hidden");
     headingTitle.textContent = "Register"
+
+    loginButton.style.display = "block";
+    registerButton.style.display = "none";
 
 });
 

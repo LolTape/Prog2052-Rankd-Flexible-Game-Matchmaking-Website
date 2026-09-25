@@ -94,9 +94,10 @@ header {
     display: flex;
     align-items: center;
     justify-content: center;
+    
 }
 
-/* .slider {
+.slider {
     position: relative;
     width: 50%;
     height: 100%;
@@ -105,9 +106,16 @@ header {
 
     left: 50px;
     transition: left;
-} */
+}
 
 .hidden {
     display: none;
 }
 
+#register-button {
+    display: none;
+}
+
+#login-button {
+    display: block;
+}
