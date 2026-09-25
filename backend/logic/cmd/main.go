@@ -1,8 +1,8 @@
 package main
 
 import (
-	"db/logic/internal/consts"
-	"db/logic/internal/server"
+	"main/logic/internal/consts"
+	"main/logic/internal/server"
 	"log"
 	"os"
 	"time"

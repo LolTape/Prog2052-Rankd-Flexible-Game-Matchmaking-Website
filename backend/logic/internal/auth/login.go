@@ -1,9 +1,9 @@
 package auth
 
 import (
-	"context"
 	"encoding/json"
 	"log"
+	"main/logic/internal/consts"
 	"net/http"
 	"time"
 
@@ -11,8 +11,14 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-
+// Login funksjon som håndterer autentisering
 func (h* Handler) LoginHandler(w http.ResponseWriter, r *http.Request) {
+	// Hvis session er ugyldig, så redirekteres applikasjon til login side via GET request
+	if r.Method == http.MethodGet {
+		http.ServeFile(w, r, "../frontend/login/index.html")
+		return
+	}
+
 	if r.Method != http.MethodPost {
 		http.Error(w, "Invalid request method", http.StatusMethodNotAllowed)
 		return
@@ -26,12 +32,13 @@ func (h* Handler) LoginHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var user User
-	err = h.Db.Get(context.TODO(), credentials.Username).ScanDoc(&user)
+	err = h.Db.Get(r.Context(), credentials.Username).ScanDoc(&user)
 	if err != nil {
 		http.Error(w, "Invalid authentication error", http.StatusNotAcceptable)
 		return
 	}
 
+	// Sjekker om passordet matcher med den lagrede bcrypt-hashen
 	err = bcrypt.CompareHashAndPassword(
 		[]byte(user.Password),
 		[]byte(credentials.Password),
@@ -44,26 +51,28 @@ func (h* Handler) LoginHandler(w http.ResponseWriter, r *http.Request) {
 	var newSession Session
 	
 	newSession.Username = user.Username
-	// Generere tokens via Google sin bibliotek
+	// Generere tokens id
 	newSession.SessionId = uuid.NewString()
-	newSession.ExpiryAt = time.Now().Add(120 * time.Second)
+	newSession.ExpiryAt = time.Now().UTC().Add(2 * time.Hour)
 
-	// Sender cookie til browseren
-	http.SetCookie(w, &http.Cookie{
-		Name: "sessionToken",
-		Value: newSession.SessionId,
-		Expires: newSession.ExpiryAt,
-	})
-
-	rev, err := h.Sessions.Put(context.TODO(), newSession.SessionId, newSession)
+	_, err = h.Sessions.Put(r.Context(), newSession.SessionId, newSession)
 	if err != nil {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
 		log.Println("Unable to register to database: ", err)
 		return
 	}
-
-	log.Println("Inserted with revision: ", rev) 
 	
+	// Lager og sender cookie til browseren
+	http.SetCookie(w, &http.Cookie{
+		Name: "sessionToken",
+		Value: newSession.SessionId,
+		Expires: newSession.ExpiryAt,
+		HttpOnly: true,
+		Secure: false,
+		SameSite: http.SameSiteLaxMode,
+		Path: consts.DEFAULT_PATH,
+	})
+
 	w.WriteHeader(http.StatusOK)
 
 	log.Println("Login successful")

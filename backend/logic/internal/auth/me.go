@@ -8,6 +8,7 @@ import (
 	"net/http"
 )
 
+// Endpoint som sender informasjon om nåværende bruker (dvs. brukeren som har logget inn)
 func (h* Handler) MeHandler(w http.ResponseWriter, r *http.Request) {
 	sessionCookie, err := r.Cookie("sessionToken")
 	if err != nil {

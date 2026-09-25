@@ -10,8 +10,13 @@ const (
 
 // URL Paths as constants 
 const (
-	DEFAULT_PATH  = "/"
-	LOGIN_PATH    = "/api/login"
-	REGISTER_PATH = "/api/register"
-	ME_PATH = "/api/me"
+	DEFAULT_PATH  	= "/"
+	LOGIN_PATH    	= "/api/login"
+	LOGOUT_PATH   	= "/api/logout" 
+	ME_PATH 	  	= "/api/me"
+	REGISTER_PATH 	= "/api/register"
+)
+
+const (
+	FRONTEND_LOGIN_PATH = "/login"
 )
