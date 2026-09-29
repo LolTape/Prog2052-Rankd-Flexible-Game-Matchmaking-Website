@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8" />
+    <title>Rankd</title>
+    <link rel="stylesheet" href="/css/login.css">
+</head>
+<body>
+    <header>
+        <h1 class="heading">Rankd</h1>
+        <h3 id="auth-title">Login </h3> 
+    </header>
+    <div class="container">
+        <div class="auth-switch">
+            <div class="auth-button"></div>
+
+            <button id="login-button" hidden>Login</button>
+            <button id="register-button">Register</button>
+        </div>
+    
+        <form id="login-form" class="auth-form">
+            <label for="username">Username</label>
+            <input type="text" name="Username" id="login-username">
+            
+            <label for="password">Password</label>
+            <input type="password" name="Password" id="login-password">
+
+            <button type="submit">Log In</button>
+        </form>
+
+        <form id="register-form" class="auth-form hidden">
+            <label for="username">Username</label>
+            <input type="text" name="Username" id="register-username">
+            
+            <label for="password">Password</label>
+            <input type="password" name="Password" id="register-password">
+
+            <button type="submit">Register</button>
+        </form>
+    </div>
+    <script src="../js/login.js"></script>
+</body>
+</html>

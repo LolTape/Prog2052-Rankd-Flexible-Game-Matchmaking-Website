@@ -14,8 +14,7 @@ func Connect() (*kivik.Client, error) {
     if err != nil {
         panic(err)
     }
-	// Skal brukes environment variabler når vi skal faktisk bruke dette.
-	// client, err := kivik.New("couch", "http://admin:rankd@localhost:5984/")
+	
 	couchURL := os.Getenv("COUCHDB_URL")
 	couchUser := os.Getenv("COUCHDB_USER")
 	couchPassword := os.Getenv("COUCHDB_PASSWORD")
