@@ -1,5 +1,12 @@
+import { searchForMatch } from "./queue.js";
+
 const games = document.querySelectorAll(".game");
 const mainContent = document.querySelector("#mainContent");
+
+
+const matchingButton = document.getElementById("searchForMatch-btn");
+
+let selectedGame = null;
 
 games.forEach(game => {
     game.addEventListener("click", () => {
@@ -13,21 +20,26 @@ games.forEach(game => {
         game.classList.add("active");
 
         // Gets the game that was clicked
-        const gameName = game.dataset.game;
+        selectedGame = game.dataset.game;
 
         // Changes the main content of the page
-        if (gameName === "tictactoe") {
+        if (selectedGame === "tictactoe") {
             mainContent.innerHTML = `
                 <h1>Tic tac toe</h1>
             `;
         }
 
-        if (gameName === "battleship") {
+        if (selectedGame === "battleship") {
             mainContent.innerHTML = `
                 <h1>Battleship</h1>
             `;
         }
     });
+});
+
+
+matchingButton.addEventListener("click", () => {
+    searchForMatch(selectedGame);
 });
 
 export function renderGames(sidebar, content) {
