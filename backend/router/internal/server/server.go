@@ -5,27 +5,32 @@ import (
 	"net/http"
 	"router/internal/authentication"
 	"router/internal/consts"
-	"router/internal/pageServer"
+	//"router/internal/handlers"
+	"time"
 )
+
+type Router struct {
+	proxy *Proxy
+}
 
 func MainFunction(port string) {
 
-	// Instantiate new router
-	router := http.NewServeMux()
+	rt := &Router{proxy: NewProxy()}
 
-	// Set up and attach handler endpoints to router, without auth check
-	router.HandleFunc(consts.LOGIN_PATH, pageServer.LoginHandler)
-	router.HandleFunc(consts.REGISTER_PATH, pageServer.RegisterHandler)
+	mux := http.NewServeMux()
 
-	// Set up and attach handler endpoints to router
+	mux.HandleFunc(consts.PLAY_PATH, authentication.AuthCheck(rt.play))
+	mux.HandleFunc(consts.QUEUE_PATH, authentication.AuthCheck(rt.queue))
 
-	// Set up and attach file server
 	fileServer := http.FileServer(http.Dir("site"))
-	router.HandleFunc(consts.DEFAULT_PATH, authentication.AuthCheck(fileServer.ServeHTTP))
+	mux.HandleFunc(consts.DEFAULT_PATH, authentication.AuthCheck(fileServer.ServeHTTP))
 
-	// Start server
+	srv := &http.Server{
+		Addr:              ":" + port,
+		Handler:           mux,
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+
 	log.Println("Starting server on port " + port + " ...")
-	listenErr := http.ListenAndServe(":"+port, router)
-	log.Println("Error on http listening! ", listenErr)
-
+	log.Println("Server stopped: ", srv.ListenAndServe())
 }

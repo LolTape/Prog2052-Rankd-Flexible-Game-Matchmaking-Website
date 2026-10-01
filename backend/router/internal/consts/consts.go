@@ -15,4 +15,6 @@ const (
 	DEFAULT_PATH  = "/"
 	LOGIN_PATH    = "/api/login"
 	REGISTER_PATH = "/api/register"
+	PLAY_PATH     = "GET /play/{matchID}"
+	QUEUE_PATH    = "GET /queue/{game}"
 )
