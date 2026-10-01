@@ -1,3 +1,6 @@
+import { establishMatch } from "./match.js";
+
+
 
 export function searchForMatch(game) {
     if (!game) {
@@ -7,4 +10,6 @@ export function searchForMatch(game) {
 
 
     console.log(game);
+    //below is for testing temporary
+    establishMatch();
     }
