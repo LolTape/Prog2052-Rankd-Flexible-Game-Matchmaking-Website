@@ -4,6 +4,7 @@ const rematchButton = document.getElementById("rematch-button");
 const themeToggle = document.getElementById("theme-toggle");
 
 let currentPlayer = "X";
+let gameOver = false;
 
 const wins = [
 		[0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
@@ -28,6 +29,9 @@ function checkWins(cells) {
 
 cells.forEach((cell) => {
     cell.addEventListener("click", () => {
+        if (gameOver) {
+            return;
+        }
 
         if (cell.textContent !== "") {
             return;
@@ -39,11 +43,13 @@ cells.forEach((cell) => {
 
         if (winner !== "") {
             gameStatus.textContent = `Player ${winner} wins`;
+            gameOver = true;
             return;
         }
 
         if (checkDraw()) {
             gameStatus.textContent = "It's a draw!";
+            gameOver = true;
             return;
         }
 
@@ -80,7 +86,7 @@ themeToggle.addEventListener("click", () => {
         themeToggle.textContent = "Light mode";
     }
     else {
-        themeToggle.textContent = "Darkmode";
+        themeToggle.textContent = "Dark mode";
 
     }
 });
