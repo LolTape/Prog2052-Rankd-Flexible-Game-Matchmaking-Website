@@ -3,7 +3,6 @@ package internal
 import (
 	"log"
 	"net/http"
-
 	"github.com/gorilla/websocket"
 )
 
@@ -20,19 +19,45 @@ var (
 	}
 )
 
+
 func NewManager() *Manager{
 	return &Manager{}
+	clients: make(ClientList),
 }
 
 func (m *Manager) ServeWS(w http.ResponseWriter, r *http.Request) {
 	log.Println("new connection")
 
 	// upgrades the regular http request into a websocket
-	match_conn, err := websocketUpgrader.Upgrade(w, r, nil)
+	conn, err := websocketUpgrader.Upgrade(w, r, nil)
 	if err != nil {
 		log.Println(err)
 		return
 	}
+	
+	client := NewClient(conn, m)
+	m.addClient(client)
 
-	match_conn.Close()
+
+	// Start client processes
+	go client.readMessages()
+
+}
+
+
+func (m *Manager) addClient(client *Client) {
+	m.Lock()
+	defer m.Unlock()
+
+	m.clients[client] = true
+}
+
+func (m *Manager) removeClient(client *Client) {
+	m.lock()
+	defer m.Unlock()
+
+	if _, ok := m.clients[client]; ok {
+		client.connection.Close()
+		delete(m.clients, client)
+	}
 }
