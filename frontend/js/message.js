@@ -1,9 +1,15 @@
+
+import { onMessage, sendMessage } from "./websocket.js"
+
 const messageBox = document.getElementById("message-box");
 const sendButton = document.getElementById("chat-send");
 
+// Handles message sending between two players in a match
 sendButton.addEventListener("click", () => {
-    if (messageBox.value === "")
+    if (messageBox.value === "") {
         return;
+    }
+    sendMessage();
 
     const message = document.createElement("div");
     message.classList.add("message");
@@ -25,3 +31,8 @@ sendButton.addEventListener("click", () => {
     messageBox.value = "";
 });
 
+
+
+
+
+    

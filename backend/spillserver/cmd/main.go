@@ -15,7 +15,6 @@ func main() {
 }
 
 func setupAPI() {
-
 	websocketManager := internal.NewManager()
 	http.HandleFunc("/ws", websocketManager.ServeWS)
 	http.Handle("/", http.FileServer(http.Dir("../../frontend")))

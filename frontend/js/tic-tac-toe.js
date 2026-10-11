@@ -1,10 +1,14 @@
+import {connect, sendMessage, onMessage} from "./websocket.js"
+ 
 const cells = document.querySelectorAll(".game-board button");
 const gameStatus = document.getElementById("game-status");
 const rematchButton = document.getElementById("rematch-button");
 const themeToggle = document.getElementById("theme-toggle");
 
+let myMark = null;
 let currentPlayer = "X";
 let gameOver = false;
+let sessionId = null;
 
 const wins = [
 		[0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
@@ -27,9 +31,9 @@ function checkWins(cells) {
     return ""
 }
 
-cells.forEach((cell) => {
+cells.forEach((cell, index) => {
     cell.addEventListener("click", () => {
-        if (gameOver) {
+        if (gameOver || myMark !== currentPlayer) {
             return;
         }
 
@@ -37,28 +41,16 @@ cells.forEach((cell) => {
             return;
         }
 
-        cell.textContent = currentPlayer;
+        makeMove(index, myMark);
 
-        const winner = checkWins(cells);
-
-        if (winner !== "") {
-            gameStatus.textContent = `Player ${winner} wins`;
-            gameOver = true;
-            return;
-        }
-
-        if (checkDraw()) {
-            gameStatus.textContent = "It's a draw!";
-            gameOver = true;
-            return;
-        }
-
-        if (currentPlayer === "X") {
-            currentPlayer = "O";
-        }
-        else {
-            currentPlayer = "X";
-        }
+        sendMessage({
+            type: "game.message",
+            payload: {
+                action: "move",
+                cell: index,
+                mark: myMark
+            }
+        });
     });
 });
 
@@ -90,3 +82,84 @@ themeToggle.addEventListener("click", () => {
 
     }
 });
+
+
+
+
+onMessage(message => {
+    if (message.type === "session.ready") {
+        sessionId = message.sessionId;
+        myMark = message.playerIndex === 0 ? "X" : "O";
+        currentPlayer = "X";
+
+        console.log("Session ready: ", {
+            sessionId,
+            playerIndex: message.playerIndex,
+            myMark
+        });
+
+        gameStatus.textContent = `You are ${myMark}`;
+    }
+
+    if (message.type === "game.message") {
+        const move = message.payload;
+
+        if (move.action === "move") {
+            makeMove(move.cell, move.mark);
+        }
+    }
+
+    if (message.type === "session.opponent_disconnected") {
+        gameStatus.textContent = "Your opponent disconnected";
+    }
+})
+
+async function startGame() {
+    try {
+        await connect();
+
+        sendMessage({
+            type: "session.join",
+            game: "tictactoe"
+            
+        });
+
+        console.log("Requested a match");
+    }
+    catch( error) {
+        console.error("Connection failed: ", error);
+    }
+}
+
+startGame();
+
+function makeMove(index, mark) {
+    if (gameOver || cells[index].textContent !== "") {
+        return;
+    }
+
+    // TODO: Legg til funksjonalitet for muligens rematch?
+
+    cells[index].textContent = mark;
+
+    const winner = checkWins(cells);
+
+    if (winner !== "") {
+        gameStatus.textContent = `Player ${winner} wins`;
+        gameOver = true;
+        return;
+    }
+
+    if (checkDraw()) {
+        gameStatus.textContent = "It's a draw!";
+        gameOver = true;
+        return;
+    }
+
+    if (currentPlayer === "X") {
+        currentPlayer = "O";
+    }
+    else {
+        currentPlayer = "X";
+    }
+}

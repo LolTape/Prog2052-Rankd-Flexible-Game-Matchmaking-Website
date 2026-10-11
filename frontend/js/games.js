@@ -37,7 +37,7 @@ games.forEach(game => {
     });
 });
 
-
+console.log(selectedGame);
 matchingButton.addEventListener("click", () => {
     searchForMatch(selectedGame);
 });
