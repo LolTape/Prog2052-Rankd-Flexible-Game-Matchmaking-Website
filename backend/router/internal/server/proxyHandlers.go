@@ -1,7 +1,6 @@
 package server
 
 import (
-	"log"
 	"net/http"
 )
 
@@ -27,6 +26,6 @@ func (rt *Router) queue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Printf("queue %s -> %s", game, addr)
+	// log.Printf("queue %s -> %s", game, addr)
 	rt.proxy.To(w, r, addr)
 }
