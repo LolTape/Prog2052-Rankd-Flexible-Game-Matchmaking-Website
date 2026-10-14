@@ -8,3 +8,9 @@ const (
 	PortFromEnv = ""
 )
 
+// URL Paths as constants
+const (
+	DEFAULT_PATH    = "/"
+	JOIN_QUEUE_PATH = "/queue"
+	GET_QUEUE_PATH  = "/queue"
+)

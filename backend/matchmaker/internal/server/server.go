@@ -1,21 +1,21 @@
 package server
 
 import (
+	"encoding/json"
 	"log"
 	"main/couchdb"
+	"main/matchmaker/internal/consts"
+	"main/matchmaker/internal/queue"
 	"net/http"
 
 	"github.com/joho/godotenv"
 )
 
 func MainFunction(port string) {
-	// Load environment variables from .env
-	err := godotenv.Load("../.env")
-	if err != nil {
+	if err := godotenv.Load("../.env"); err != nil {
 		log.Fatal("Error loading .env file: ", err)
 	}
 
-	// Connect to CouchDB
 	client, err := couchdb.Connect()
 	if err != nil {
 		log.Fatal("Failed to connect to CouchDB: ", err)
@@ -23,25 +23,37 @@ func MainFunction(port string) {
 
 	log.Println("Successfully connected to CouchDB")
 
-	// Select the users database
 	users := client.DB("brukere")
-	_ = users // Use the users database as needed
 
-	// Create HTTP router
-	router := http.NewServeMux()
-
-	// Example route
-	router.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("Server is running!"))
-	})
-
-	// Start HTTP server
-	log.Printf("Server listening on port %s", port)
-
-	err = http.ListenAndServe(":"+port, router)
-	if err != nil {
-		log.Fatal("Failed to start server: ", err)
+	queueHandler := &queue.Handler{
+		DB: users,
 	}
 
+	router := http.NewServeMux()
+
+	router.HandleFunc(consts.DEFAULT_PATH, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("Matchmaking server is running!"))
+	})
+
+	router.HandleFunc(
+		"POST "+consts.JOIN_QUEUE_PATH,
+		queueHandler.JoinQueue,
+	)
+
+	router.HandleFunc(
+		"GET "+consts.GET_QUEUE_PATH,
+		func(w http.ResponseWriter, r *http.Request) {
+			queue := queueHandler.GetQueue()
+
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(queue)
+		},
+	)
+
+	log.Printf("Matchmaking server listening on port %s", port)
+
+	if err := http.ListenAndServe(":"+port, router); err != nil {
+		log.Fatal("Failed to start server: ", err)
+	}
 }
