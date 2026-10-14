@@ -10,17 +10,17 @@ import (
 )
 
 func Connect() (*kivik.Client, error) {
-	err := godotenv.Load()
-    if err != nil {
-        panic(err)
-    }
-	
+	err := godotenv.Load("../.env")
+	if err != nil {
+		panic(err)
+	}
+
 	couchURL := os.Getenv("COUCHDB_URL")
 	couchUser := os.Getenv("COUCHDB_USER")
 	couchPassword := os.Getenv("COUCHDB_PASSWORD")
 
 	client, err := kivik.New(
-		"couch", 
+		"couch",
 		fmt.Sprintf("http://%s:%s@%s:5984/", couchUser, couchPassword, couchURL),
 	)
 

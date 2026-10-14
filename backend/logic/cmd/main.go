@@ -1,9 +1,9 @@
 package main
 
 import (
+	"log"
 	"main/logic/internal/consts"
 	"main/logic/internal/server"
-	"log"
 	"os"
 	"time"
 )
@@ -13,7 +13,7 @@ func main() {
 	log.Println("Starting server, current time: ", consts.StartTime)
 
 	// Handle port assignment (either based on environment variable, or local override)
-	port := os.Getenv(consts.PortFromEnv)
+	port := os.Getenv("../.env")
 	if port == "" {
 		log.Println("$PORT has not been set. Default: 8080")
 		port = "8080"
@@ -27,10 +27,3 @@ func main() {
 	log.Println("Server stopped, current time: ", time.Now())
 	log.Println("Total server uptime from start to stop in seconds: ", time.Since(consts.StartTime).Seconds())
 }
-
-
-
-
-	
-
-
