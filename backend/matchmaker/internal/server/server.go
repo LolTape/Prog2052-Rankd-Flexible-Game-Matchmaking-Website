@@ -51,6 +51,16 @@ func MainFunction(port string) {
 		},
 	)
 
+	router.HandleFunc(
+		"GET "+consts.GET_MATCH_PATH,
+		func(w http.ResponseWriter, r *http.Request) {
+			matches := queueHandler.GetMatch()
+
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(matches)
+		},
+	)
+
 	log.Printf("Matchmaking server listening on port %s", port)
 
 	if err := http.ListenAndServe(":"+port, router); err != nil {

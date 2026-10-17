@@ -13,8 +13,3 @@ type JoinQueueRequest struct {
 type Handler struct {
 	DB *kivik.DB
 }
-
-type QueueEntry struct {
-	PlayerID string
-	ELO      int
-}

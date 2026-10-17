@@ -13,4 +13,5 @@ const (
 	DEFAULT_PATH    = "/"
 	JOIN_QUEUE_PATH = "/queue"
 	GET_QUEUE_PATH  = "/queue"
+	GET_MATCH_PATH  = "/match"
 )
