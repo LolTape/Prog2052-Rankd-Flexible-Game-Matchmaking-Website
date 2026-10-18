@@ -23,8 +23,12 @@ type User struct {
 }
 
 type Session struct {
-	Username  string    `json:"username"`
-	ExpiryAt  time.Time `json:"expiryAt"`
-	SessionId string    `json:"_id"`
-	Rev       string    `json:"_rev,omitempty"`
+	Username 	string 		`json:"username"`
+	ExpiryAt   	time.Time	`json:"expiryAt"`
+	SessionId	string		`json:"_id"`
+	Rev 		string 		`json:"_rev,omitempty"`
+}	
+
+type Profile struct {
+	Username string `json:"username"`
 }
