@@ -135,7 +135,6 @@ func (h *Handler) matchAndNotify() {
 		return
 	}
 
-	// Replace "chess" with your actual game identifier.
 	ok := h.Notifier.CreateMatchedSession(
 		match[0],
 		match[1],
@@ -148,9 +147,6 @@ func (h *Handler) matchAndNotify() {
 			match[0],
 			match[1],
 		)
-		// Note: these players have already been removed from
-		// the queue. Production code should reserve and commit
-		// matches atomically or requeue them on failure.
 		return
 	}
 
