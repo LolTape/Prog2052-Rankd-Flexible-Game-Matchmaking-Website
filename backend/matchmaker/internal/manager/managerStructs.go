@@ -23,15 +23,15 @@ type Room struct {
 }
 
 type Client struct {
-	id          string // Unique connection ID
-	playerID    string // Actual player ID from your queue/authentication
-	conn        *websocket.Conn
-	manager     *Manager
-	egress      chan []byte
-	session     *Session
-	playerIndex int
-
-	closeOnce sync.Once
+	id             string // Unique connection ID
+	playerID       string // Actual player ID from your queue/authentication
+	conn           *websocket.Conn
+	manager        *Manager
+	egress         chan []byte
+	session        *Session
+	playerIndex    int
+	closeAfterSend bool
+	closeOnce      sync.Once
 }
 
 type Message struct {

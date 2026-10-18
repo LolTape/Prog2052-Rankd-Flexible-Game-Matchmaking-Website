@@ -45,13 +45,6 @@ func (c *Client) writeMessages() {
 	for {
 		message, ok := <-c.egress
 		if !ok {
-			_ = c.conn.WriteMessage(
-				websocket.CloseMessage,
-				websocket.FormatCloseMessage(
-					websocket.CloseNormalClosure,
-					"",
-				),
-			)
 			return
 		}
 
@@ -60,6 +53,17 @@ func (c *Client) writeMessages() {
 			message,
 		); err != nil {
 			log.Println("WebSocket write error:", err)
+			return
+		}
+
+		if c.closeAfterSend {
+			_ = c.conn.WriteMessage(
+				websocket.CloseMessage,
+				websocket.FormatCloseMessage(
+					websocket.CloseNormalClosure,
+					"Match found",
+				),
+			)
 			return
 		}
 	}

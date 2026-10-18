@@ -94,7 +94,7 @@ func (h *Handler) GetMatch() []string {
 	const (
 		initialDifference = 0.01
 		increment         = 0.01
-		maxDifference     = 0.5
+		maxDifference     = 0.8
 	)
 
 	for difference := initialDifference; difference <= maxDifference; difference += increment {

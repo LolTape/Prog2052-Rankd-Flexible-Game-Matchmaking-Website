@@ -130,12 +130,6 @@ func (m *Manager) send(c *Client, msg Message) {
 	}
 }
 
-// CreateMatchedSession connects the existing HTTP matchmaker
-// to the WebSocket manager.
-//
-// IMPORTANT: This assumes Client.id is the player ID used by
-// your queue. If it is a connection ID, add a separate playerID
-// field and look up clients using that field.
 func (m *Manager) CreateMatchedSession(
 	playerAID string,
 	playerBID string,
@@ -188,6 +182,9 @@ func (m *Manager) CreateMatchedSession(
 	playerB.session = session
 	playerB.playerIndex = 1
 
+	playerA.closeAfterSend = true
+	playerB.closeAfterSend = true
+
 	m.send(playerA, Message{
 		Type:        "session.ready",
 		SessionID:   session.ID,
@@ -207,7 +204,6 @@ func (m *Manager) CreateMatchedSession(
 	return true
 }
 
-// handleMessage decodes incoming messages and routes them.
 func (m *Manager) handleMessage(c *Client, data []byte) {
 	var msg Message
 
@@ -231,9 +227,6 @@ func (m *Manager) handleMessage(c *Client, data []byte) {
 	}
 }
 
-// joinSession supports the original WebSocket-based matchmaking flow.
-// If your HTTP matchmaker is authoritative, you can remove this method
-// and let CreateMatchedSession create sessions instead.
 func (m *Manager) joinSession(c *Client, game string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -282,7 +275,6 @@ func (m *Manager) joinSession(c *Client, game string) {
 	}
 }
 
-// relay forwards game or chat messages to the opponent.
 func (m *Manager) relay(c *Client, msg Message) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
