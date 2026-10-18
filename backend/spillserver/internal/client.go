@@ -7,10 +7,7 @@ import (
 	"context"
 )
 
-
 type ClientList map[*Client]bool
-
-
 
 func NewClient(conn *websocket.Conn, manager *Manager) *Client {
 	return &Client{
@@ -102,4 +99,3 @@ func (c *Client) cleanup() {
 		c.connection.Close()
 	})
 }
-

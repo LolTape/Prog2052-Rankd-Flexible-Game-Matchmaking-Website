@@ -15,10 +15,10 @@ export function connect() {
 
     const protocol = location.protocol === "https:" ? "wss:" : "ws:";
 
+    // Kaller server-side websockets for å koble til den
     const ws = new WebSocket(`${protocol}//${document.location.host}/ws`);
 
     conn = ws;
-    
 
     connectionPromise =  new Promise((resolve, reject) => {
         let settled = false;    // tracker om connection er satt eller ei
@@ -34,13 +34,15 @@ export function connect() {
             try {
                 const message = JSON.parse(event.data);
                 console.log("Received: ", message);
+
+                // Kaller tilsvarende handler basert på event (f.eks. message.type === Game.move eller session.ready, tenk Webhooks)
                 handlers.forEach(handler => {
                     try {
                         handler(message);
                     } catch (error) {
                         console.error("Message handler failed: ", error);
                     }
-                });  // Kaller tilsvarende handler basert på event (f.eks. message.type === Game.move eller session.ready, tenk Webhooks)
+                });  
             } catch (error) {
                 console.error("Invalid server message", error);
             }
@@ -56,6 +58,7 @@ export function connect() {
         };
 
         ws.onclose = (event) => {
+            // TODO: Remove after matchmaking is done and successful
             console.log("Websocket CLOSED", {
                 code: event.code,
                 reason: event.reason,

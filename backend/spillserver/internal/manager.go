@@ -32,6 +32,8 @@ func NewManager(users *kivik.DB) *Manager{
 }
 
 // Function to create new ID
+// TODO: Kan muligens erstatte med UUID som i autentisering
+// TODO: Ensure that two ids are not the same
 func newID() string {
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {
@@ -99,6 +101,7 @@ func (m *Manager) removeClient(c *Client) {
 
 		delete(m.session, session.ID)
 
+		// I tilfellet en player forlater midt i spillet
 		if opponent != nil && m.clients[opponent] {
 			opponent.session = nil
 			m.send(opponent, Message{
@@ -119,7 +122,7 @@ func (m *Manager) send(c *Client, msg Message) {
 	}
 
 	select {
-	case c.egress <- data:
+	case c.egress <- data:	// Sender meldingen en og en om gangen
 	default:
 		log.Println("client ougoing queue is full")
 	}
@@ -134,6 +137,7 @@ func (m *Manager) handleMessage(c *Client, data []byte) {
 	}
 
 	switch msg.Type {
+	// TODO: Muligens slett session.join siden den skal overtas av matchmaker
 	case "session.join":
 		if msg.Game == "" {
 			return
@@ -149,7 +153,6 @@ func (m *Manager) handleMessage(c *Client, data []byte) {
 
 
 func (m *Manager) joinSession(c *Client, game string) {
-
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -180,7 +183,7 @@ func (m *Manager) joinSession(c *Client, game string) {
 	// Setter session slik at vi kan tracke session og meldingene
 	m.session[session.ID] = session 	// Registrer session
 	
-	// Oppdater begge clientene
+	// Oppdater begge clientene til å ha samme session
 	opponent.session = session		
 	opponent.playerIndex = 0
 	c.session = session
@@ -218,6 +221,7 @@ func (m *Manager) relay(c *Client, msg Message) {
 		log.Println("Missing client/opponent")
 		return
 	}
+
 	m.send(opponent, Message{
 		Type: msg.Type,
 		SessionID: session.ID,

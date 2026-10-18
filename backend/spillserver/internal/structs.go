@@ -17,6 +17,7 @@ type Manager struct {
 	Users   *kivik.DB
 }
 
+// TODO: potential remove
 type Room struct {
 	ID      string
 	Clients map[*Client]bool
