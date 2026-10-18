@@ -3,6 +3,8 @@ package internal
 import (
 	"log"
 	"github.com/gorilla/websocket"
+	"encoding/json"
+	"context"
 )
 
 
@@ -33,10 +35,21 @@ func (c *Client) readMessages() {
 			break
 		}
 
-		c.manager.handleMessage(c, payload)
+		var msg Message
+		if err := json.Unmarshal(payload, &msg); err != nil {
+			log.Println("invalid JSON:", err)
+			continue
+		}
 
-		log.Println(messageType)
-		log.Println(string(payload))
+
+		switch msg.Type {
+			case "match_result":
+				c.handleMatchResult(msg.Payload)
+			default:
+				c.manager.handleMessage(c, payload)
+				log.Println(messageType)
+				log.Println(string(payload))
+		}
 	}
 }
 
@@ -53,6 +66,34 @@ func (c* Client) writeMessages() {
 		}
 	}
 }
+
+
+func (c *Client) handleMatchResult(payload json.RawMessage) {
+	var result MatchResult
+
+	if err := json.Unmarshal(payload, &result); err != nil {
+		log.Println("invalid match result:", err)
+		return
+	}
+
+	gameType := GameType(result.Type)
+
+	if gameType != GameTicTacToe && gameType != GameBattleship {
+		log.Println("unknown game type:", result.Type)
+		return
+	}
+
+	updater := &EloUpdater{
+		Users: c.manager.Users,
+	}
+
+	if err := updater.UpdateMatch(context.Background(), result); err != nil {
+		log.Println("Elo update failed:", err)
+	}
+}
+
+
+
 
 // Kobler av clienten og sletter det fra manageren
 func (c *Client) cleanup() {

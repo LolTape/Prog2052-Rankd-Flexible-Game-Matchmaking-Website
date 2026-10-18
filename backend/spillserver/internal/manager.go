@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"github.com/gorilla/websocket"
+	kivik "github.com/go-kivik/kivik/v4"
 )
 
 // The game server has a manager that is dedicated for managing websockets
@@ -21,11 +22,12 @@ var (
 	}
 )
 
-func NewManager() *Manager{
+func NewManager(users *kivik.DB) *Manager{
 	return &Manager{
 		clients: make(map[*Client]bool),	// Create the client list whenever we create a manager to avoid nullpoint exception
 		session: make(map[string]*Session),
 		waiting: make(map[string]*Client), // TODO: To be removed once matchmaking is in place
+		Users:   users,
 	}
 }
 
