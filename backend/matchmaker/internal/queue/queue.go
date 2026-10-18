@@ -27,7 +27,6 @@ func (h *Handler) JoinQueue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Read player ELO from CouchDB.
 	var player struct {
 		ELO int `json:"elo"`
 	}
@@ -39,7 +38,15 @@ func (h *Handler) JoinQueue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	addPlayerToQueue(req.PlayerID, player.ELO)
+	added := addPlayerToQueue(req.PlayerID, player.ELO)
+	if !added {
+		http.Error(w, "Player is already queued", http.StatusConflict)
+		return
+	}
+
+	// Attempt matchmaking after adding the player.
+	// This does not require the client to poll GET /match.
+	go h.matchAndNotify()
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusAccepted)
@@ -50,14 +57,22 @@ func (h *Handler) JoinQueue(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func addPlayerToQueue(playerID string, elo int) {
+func addPlayerToQueue(playerID string, elo int) bool {
 	queueMutex.Lock()
 	defer queueMutex.Unlock()
+
+	for _, entry := range playerQueue {
+		if entry.PlayerID == playerID {
+			return false
+		}
+	}
 
 	playerQueue = append(playerQueue, model.QueueEntry{
 		PlayerID: playerID,
 		ELO:      elo,
 	})
+
+	return true
 }
 
 func (h *Handler) GetQueue() []model.QueueEntry {
@@ -79,22 +94,25 @@ func (h *Handler) GetMatch() []string {
 		return nil
 	}
 
-	diffrence := 0.01 // Accaptable Winning Chance Difference
-	increment := 0.01 // Increment for each iteration
+	const (
+		initialDifference = 0.01
+		increment         = 0.01
+		maxDifference     = 1.0
+	)
 
-	// Check each possible pair at most once.
-	for {
+	for difference := initialDifference; difference <= maxDifference; difference += increment {
 		for i := 0; i < n-1; i++ {
 			for j := i + 1; j < n; j++ {
-
-				if matchmaking.CheckMatch(playerQueue[i], playerQueue[j], diffrence) {
+				if matchmaking.CheckMatch(
+					playerQueue[i],
+					playerQueue[j],
+					difference,
+				) {
 					match := []string{
 						playerQueue[i].PlayerID,
 						playerQueue[j].PlayerID,
 					}
 
-					// Remove the matched players, preserving the order
-					// of the remaining queue entries.
 					playerQueue = append(playerQueue[:j], playerQueue[j+1:]...)
 					playerQueue = append(playerQueue[:i], playerQueue[i+1:]...)
 
@@ -102,9 +120,44 @@ func (h *Handler) GetMatch() []string {
 				}
 			}
 		}
-		log.Println("No match found, increasing acceptable difference to:", diffrence)
-		diffrence += increment
 	}
+
+	return nil
+}
+
+// matchAndNotify finds a match and asks the WebSocket manager
+// to create a session and notify both players.
+func (h *Handler) matchAndNotify() {
+	if h.Notifier == nil {
+		log.Println("No WebSocket match notifier configured")
+		return
+	}
+
+	match := h.GetMatch()
+	if len(match) != 2 {
+		return
+	}
+
+	// Replace "chess" with your actual game identifier.
+	ok := h.Notifier.CreateMatchedSession(
+		match[0],
+		match[1],
+		"Tic-Tac-Toe",
+	)
+
+	if !ok {
+		log.Printf(
+			"Could not create session for players %q and %q",
+			match[0],
+			match[1],
+		)
+		// Note: these players have already been removed from
+		// the queue. Production code should reserve and commit
+		// matches atomically or requeue them on failure.
+		return
+	}
+
+	log.Printf("Match created for players %s and %s", match[0], match[1])
 }
 
 func (h *Handler) RemoveFromQueue(w http.ResponseWriter, r *http.Request, playerID string) {

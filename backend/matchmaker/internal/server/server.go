@@ -5,6 +5,7 @@ import (
 	"log"
 	"main/couchdb"
 	"main/matchmaker/internal/consts"
+	"main/matchmaker/internal/manager"
 	"main/matchmaker/internal/queue"
 	"net/http"
 
@@ -24,12 +25,18 @@ func MainFunction(port string) {
 	log.Println("Successfully connected to CouchDB")
 
 	users := client.DB("brukere")
+	wsManager := manager.NewManager(users)
 
 	queueHandler := &queue.Handler{
-		DB: users,
+		DB:       users,
+		Notifier: wsManager,
 	}
 
 	router := http.NewServeMux()
+
+	router.HandleFunc("/ws", func(w http.ResponseWriter, r *http.Request) {
+		wsManager.ServeWS(w, r)
+	})
 
 	router.HandleFunc(consts.DEFAULT_PATH, func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)

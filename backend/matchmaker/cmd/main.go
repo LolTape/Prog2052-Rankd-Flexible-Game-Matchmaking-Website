@@ -1,9 +1,9 @@
 package main
 
 import (
+	"log"
 	"main/matchmaker/internal/consts"
 	"main/matchmaker/internal/server"
-	"log"
 	"os"
 	"time"
 )
@@ -27,4 +27,3 @@ func main() {
 	log.Println("Server stopped, current time: ", time.Now())
 	log.Println("Total server uptime from start to stop in seconds: ", time.Since(consts.StartTime).Seconds())
 }
-
