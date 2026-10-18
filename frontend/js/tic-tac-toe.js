@@ -145,14 +145,18 @@ function makeMove(index, mark) {
     const winner = checkWins(cells);
 
     if (winner !== "") {
-        gameStatus.textContent = `Player ${winner} wins`;
-        gameOver = true;
-        return;
+	gameStatus.textContent = `Player ${winner} wins`;
+	gameOver = true;
+
+	sendMatchResult(winner === "X" ? "player1" : "player2");
+	return;
     }
 
     if (checkDraw()) {
         gameStatus.textContent = "It's a draw!";
         gameOver = true;
+
+        sendMatchResult("draw");
         return;
     }
 
@@ -162,4 +166,21 @@ function makeMove(index, mark) {
     else {
         currentPlayer = "X";
     }
+}
+
+function sendMatchResult(winner) {
+	if (!conn) {
+		console.error("No websocket connection");
+		return;
+	}
+
+	conn.send(JSON.stringify({
+		type: "match_result",
+		payload: {
+			type: "ticTacToe",
+			winner: winner,
+			player1: "spiller1Brukernavn",
+			player2: "spiller2Brukernavn"
+		}
+	}));
 }
