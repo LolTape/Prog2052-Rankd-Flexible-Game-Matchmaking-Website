@@ -9,6 +9,11 @@ import (
 	"sync"
 )
 
+var (
+	playerQueue []model.QueueEntry
+	queueMutex  sync.Mutex
+)
+
 func (h *Handler) JoinQueue(w http.ResponseWriter, r *http.Request) {
 	var req JoinQueueRequest
 
@@ -44,11 +49,6 @@ func (h *Handler) JoinQueue(w http.ResponseWriter, r *http.Request) {
 		"player_id": req.PlayerID,
 	})
 }
-
-var (
-	playerQueue []model.QueueEntry
-	queueMutex  sync.Mutex
-)
 
 func addPlayerToQueue(playerID string, elo int) {
 	queueMutex.Lock()
@@ -105,4 +105,28 @@ func (h *Handler) GetMatch() []string {
 		log.Println("No match found, increasing acceptable difference to:", diffrence)
 		diffrence += increment
 	}
+}
+
+func (h *Handler) RemoveFromQueue(w http.ResponseWriter, r *http.Request, playerID string) {
+	queueMutex.Lock()
+	defer queueMutex.Unlock()
+
+	for i, entry := range playerQueue {
+		if entry.PlayerID == playerID {
+			playerQueue = append(playerQueue[:i], playerQueue[i+1:]...)
+
+			_ = json.NewEncoder(w).Encode(map[string]string{
+				"status":    "removed",
+				"player_id": playerID,
+			})
+
+			return
+		}
+	}
+
+	_ = json.NewEncoder(w).Encode(map[string]string{
+		"status":    "not_found",
+		"player_id": playerID,
+	})
+	log.Printf("Player %q not found in queue", playerID)
 }

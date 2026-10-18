@@ -10,8 +10,9 @@ const (
 
 // URL Paths as constants
 const (
-	DEFAULT_PATH    = "/"
-	JOIN_QUEUE_PATH = "/queue"
-	GET_QUEUE_PATH  = "/queue"
-	GET_MATCH_PATH  = "/match"
+	DEFAULT_PATH           = "/"
+	JOIN_QUEUE_PATH        = "/queue"
+	GET_QUEUE_PATH         = "/queue"
+	GET_MATCH_PATH         = "/match"
+	REMOVE_FROM_QUEUE_PATH = "/queue/remove"
 )

@@ -61,6 +61,18 @@ func MainFunction(port string) {
 		},
 	)
 
+	router.HandleFunc(
+		"DELETE "+consts.REMOVE_FROM_QUEUE_PATH,
+		func(w http.ResponseWriter, r *http.Request) {
+			playerID := r.URL.Query().Get("player_id")
+			if playerID == "" {
+				http.Error(w, "Missing player_id parameter", http.StatusBadRequest)
+				return
+			}
+			queueHandler.RemoveFromQueue(w, r, playerID)
+		},
+	)
+
 	log.Printf("Matchmaking server listening on port %s", port)
 
 	if err := http.ListenAndServe(":"+port, router); err != nil {
