@@ -5,14 +5,17 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+
 	"github.com/go-kivik/kivik/v4"
 	"golang.org/x/crypto/bcrypt"
 )
 
 type Handler struct {
-	Db *kivik.DB
+	Db       *kivik.DB
 	Sessions *kivik.DB
 }
+
+const startingElo = 500
 
 // Funksjonen for å registrere brukere.
 func (h *Handler) RegisterHandler(w http.ResponseWriter, r *http.Request) {
@@ -37,16 +40,27 @@ func (h *Handler) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	user.Password = string(hashedPassword)
-	
+	// Legg til flere spill her som de kommer!!
+	user.UserElos = EloList{
+		TicTacToe: GameElo{
+			Elo:      startingElo,
+			GamesPlayed: 0,
+		},
+		Battleship: GameElo{
+			Elo:      startingElo,
+			GamesPlayed: 0,
+		},
+	}
+
 	// Vi setter id som username, med tanke på at alle usernames skal være unik.
 	rev, err := h.Db.Put(context.TODO(), user.Username, user)
-	
+
 	if err != nil {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
 		log.Println("Unable to register to database: ", err)
 		return
 	}
 
-	log.Println("Inserted with revision: ", rev) 
+	log.Println("Inserted with revision: ", rev)
 	w.WriteHeader(http.StatusCreated)
 }
