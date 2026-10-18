@@ -80,6 +80,8 @@ func MainFunction(port string) {
 		},
 	)
 
+	go queueHandler.StartMatchmakingWorker()
+
 	log.Printf("Matchmaking server listening on port %s", port)
 
 	if err := http.ListenAndServe(":"+port, router); err != nil {

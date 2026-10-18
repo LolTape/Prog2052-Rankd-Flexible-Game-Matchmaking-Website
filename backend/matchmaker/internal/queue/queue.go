@@ -7,6 +7,7 @@ import (
 	"main/matchmaker/internal/model"
 	"net/http"
 	"sync"
+	"time"
 )
 
 var (
@@ -43,10 +44,6 @@ func (h *Handler) JoinQueue(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Player is already queued", http.StatusConflict)
 		return
 	}
-
-	// Attempt matchmaking after adding the player.
-	// This does not require the client to poll GET /match.
-	go h.matchAndNotify()
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusAccepted)
@@ -97,7 +94,7 @@ func (h *Handler) GetMatch() []string {
 	const (
 		initialDifference = 0.01
 		increment         = 0.01
-		maxDifference     = 1.0
+		maxDifference     = 0.5
 	)
 
 	for difference := initialDifference; difference <= maxDifference; difference += increment {
@@ -182,4 +179,13 @@ func (h *Handler) RemoveFromQueue(w http.ResponseWriter, r *http.Request, player
 		"player_id": playerID,
 	})
 	log.Printf("Player %q not found in queue", playerID)
+}
+
+func (h *Handler) StartMatchmakingWorker() {
+	ticker := time.NewTicker(3 * time.Second)
+	defer ticker.Stop()
+
+	for range ticker.C {
+		h.matchAndNotify()
+	}
 }

@@ -309,7 +309,6 @@ func (m *Manager) relay(c *Client, msg Message) {
 	})
 }
 
-// Ensure the queue package's MatchNotifier interface is implemented.
 var _ interface {
 	CreateMatchedSession(string, string, string) bool
 } = (*Manager)(nil)
