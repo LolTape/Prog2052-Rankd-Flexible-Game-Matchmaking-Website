@@ -17,3 +17,7 @@ type Session struct {
 	SessionId	string		`json:"_id"`
 	Rev 		string 		`json:"_rev,omitempty"`
 }	
+
+type Profile struct {
+	Username string `json:"username"`
+}
