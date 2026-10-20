@@ -1,10 +1,9 @@
 package server
 
 import (
-	"encoding/json"
 	"log"
 	"main/couchdb"
-	"main/matchmaker/internal/consts"
+	"main/matchmaker/handler"
 	"main/matchmaker/internal/manager"
 	"main/matchmaker/internal/queue"
 	"net/http"
@@ -38,47 +37,9 @@ func MainFunction(port string) {
 		wsManager.ServeWS(w, r)
 	})
 
-	router.HandleFunc(consts.DEFAULT_PATH, func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("Matchmaking server is running!"))
+	router.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		handler.HandleRequests(w, r, queueHandler)
 	})
-
-	router.HandleFunc(
-		"POST "+consts.JOIN_QUEUE_PATH,
-		queueHandler.JoinQueue,
-	)
-
-	router.HandleFunc(
-		"GET "+consts.GET_QUEUE_PATH,
-		func(w http.ResponseWriter, r *http.Request) {
-			queue := queueHandler.GetQueue()
-
-			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(queue)
-		},
-	)
-
-	router.HandleFunc(
-		"GET "+consts.GET_MATCH_PATH,
-		func(w http.ResponseWriter, r *http.Request) {
-			matches := queueHandler.GetMatch()
-
-			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(matches)
-		},
-	)
-
-	router.HandleFunc(
-		"DELETE "+consts.REMOVE_FROM_QUEUE_PATH,
-		func(w http.ResponseWriter, r *http.Request) {
-			playerID := r.URL.Query().Get("player_id")
-			if playerID == "" {
-				http.Error(w, "Missing player_id parameter", http.StatusBadRequest)
-				return
-			}
-			queueHandler.RemoveFromQueue(w, r, playerID)
-		},
-	)
 
 	go queueHandler.StartMatchmakingWorker()
 
