@@ -1,0 +1,66 @@
+package auth
+
+import (
+	"context"
+	"encoding/json"
+	"log"
+	"net/http"
+
+	"github.com/go-kivik/kivik/v4"
+	"golang.org/x/crypto/bcrypt"
+)
+
+type Handler struct {
+	Db       *kivik.DB
+	Sessions *kivik.DB
+}
+
+const startingElo = 500
+
+// Funksjonen for å registrere brukere.
+func (h *Handler) RegisterHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Invalid request method", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var user User
+	err := json.NewDecoder(r.Body).Decode(&user)
+	if err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		log.Println("Unable to decode: ", err)
+		return
+	}
+
+	// Hasher passord med bruk av bcrypt
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
+	if err != nil {
+		http.Error(w, "Failed to hash password", http.StatusInternalServerError)
+		return
+	}
+
+	user.Password = string(hashedPassword)
+	// Legg til flere spill her som de kommer!!
+	user.UserElos = EloList{
+		TicTacToe: GameElo{
+			Elo:      startingElo,
+			GamesPlayed: 0,
+		},
+		Battleship: GameElo{
+			Elo:      startingElo,
+			GamesPlayed: 0,
+		},
+	}
+
+	// Vi setter id som username, med tanke på at alle usernames skal være unik.
+	rev, err := h.Db.Put(context.TODO(), user.Username, user)
+
+	if err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		log.Println("Unable to register to database: ", err)
+		return
+	}
+
+	log.Println("Inserted with revision: ", rev)
+	w.WriteHeader(http.StatusCreated)
+}

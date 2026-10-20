@@ -6,45 +6,68 @@
   <title>Home</title>
   <link rel="stylesheet" href="css\header.css">
   <link rel="stylesheet" href="css\page.css">
+  <link rel="stylesheet" href="css\settings.css">
+  <link rel="stylesheet" href="css\footer.css">
+  <link rel="stylesheet" href="css\sidebar.css">
   <link rel="icon" type="image/x-icon" href="assets\favicon.ico" />
   
 </head>
 <body>
   <div id="page-top">
     <header>
-      <img src="assets/favicon.ico" alt="Logo" class="logo">
+      <img src="assets/Logoer/Logoer/rankd_icon.png" alt="Logo" class="logo">
         <nav>
           <a href="index.html" class="active">Games</a>
           <a href="#">Statistics</a>
           <a href="#">Friends</a>
       </nav>
       <div class="profile">
+        <p id="username"></p>
         <img src="assets/usericon.png" alt="Logo" class="userlogo">
         <div class="profile-menu">
           <a href="#">Profile</a>
-          <a href="#">Settings</a>
-          <a href="#">Logout</a>
+          <a href="#" id="settings-link">Settings</a>
+          <a href="#" id="logout-link">Logout</a>
         </div>
       </div>
     </header>
   </div>
 
+
   <div class="page-layout">
-    <aside class="sidebar">
-      <p>TicTacToe</p>
-      <p>BattleShip</p>
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-scroll">
+        <div class="game" data-game="tictactoe">
+          <span class="game-name">Tic tac toe</span>
+          <span class="game-icon"><!-- Icon for game placed here --></span>
+        </div>
+        <div class="game" data-game="battleship">
+          <span class="game-name">Battleship</span>
+          <span class="game-icon"><!-- Icon for game placed here --> </span>
+        </div>
+        <!-- More games to come -->
+      </div>
     </aside>
     <div class="right-side">
-      <main class="content">
+      <main class="content" id="mainContent">
         Stuff to fill
       </main>
-      <section class="bottom-section">
-        <p>Game Name</p>
-        <p>Play match</p>
-      </section>
+
     </div>
   </div>
 
- <script src="js/script.js"></script>  
+  <footer class="footer">
+  <div class="footer-info">
+    <p class="footer-mmr">ELO: <strong>1240</strong></p>
+  </div>
+
+  <div class="footer-action">
+    <button class="search-btn" id="searchForMatch-btn">Search for match</button>
+  </div>
+</footer>
+
+ <script src="js/script.js" type="module"></script>  
+ <script src="js/games.js" type="module"></script>  
+
 </body>
 </html>

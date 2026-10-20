@@ -1,10 +1,11 @@
-.bottom-section {
-    height: 20%;
-    background-color: green;
-}
-
 .content {
     flex:1;
+}
+
+.content.darkmode {
+    color: #FFFFFF;
+    flex: 1;
+    background-color: #1E2530
 }
 
 .page-layout {
@@ -18,7 +19,8 @@
     flex-direction: column;
 }
 
-.sidebar {
-    background-color: grey;
-    width: 20%;
+main {
+    display: flex;
+    flex-grow: 1;
 }
+

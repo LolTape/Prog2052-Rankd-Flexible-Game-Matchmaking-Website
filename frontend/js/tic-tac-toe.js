@@ -1,0 +1,186 @@
+import {connect, sendMessage, onMessage} from "./websocket.js"
+ 
+const cells = document.querySelectorAll(".game-board button");
+const gameStatus = document.getElementById("game-status");
+const rematchButton = document.getElementById("rematch-button");
+const themeToggle = document.getElementById("theme-toggle");
+
+let myMark = null;
+let currentPlayer = "X";
+let gameOver = false;
+let sessionId = null;
+
+const wins = [
+		[0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+		[0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
+		[0, 4, 8], [2, 4, 6]            // diagonals
+];
+
+function checkWins(cells) {
+    for (let i = 0; i < wins.length; i++) {
+        let cell1 = cells[wins[i][0]];
+        let cell2 = cells[wins[i][1]];
+        let cell3 = cells[wins[i][2]];
+
+        if (cell1.textContent != "" && 
+            cell1.textContent === cell2.textContent && 
+            cell2.textContent === cell3.textContent) {
+            return cell1.textContent;
+        }
+    }
+    return ""
+}
+
+cells.forEach((cell, index) => {
+    cell.addEventListener("click", () => {
+        if (gameOver || myMark !== currentPlayer) {
+            return;
+        }
+
+        if (cell.textContent !== "") {
+            return;
+        }
+
+        makeMove(index, myMark);
+
+        sendMessage({
+            type: "game.message",
+            payload: {
+                action: "move",
+                cell: index,
+                mark: myMark
+            }
+        });
+    });
+});
+
+rematchButton.addEventListener("click", () => {
+    cells.forEach((cell) => {
+        cell.textContent = "";
+    });
+    gameStatus.textContent = "";
+});
+
+function checkDraw() {
+    for (const cell of cells) {
+        if (cell.textContent === "")
+            return false;
+    }
+    return true;
+}
+
+
+themeToggle.addEventListener("click", () => {
+    document.body.classList.toggle("darkmode");
+    document.querySelector("#page-top").classList.toggle("darkmode")
+
+    if (document.body.classList.contains("darkmode")) {
+        themeToggle.textContent = "Light mode";
+    }
+    else {
+        themeToggle.textContent = "Dark mode";
+
+    }
+});
+
+
+
+
+onMessage(message => {
+    if (message.type === "session.ready") {
+        sessionId = message.sessionId;
+        myMark = message.playerIndex === 0 ? "X" : "O";
+        currentPlayer = "X";
+
+        console.log("Session ready: ", {
+            sessionId,
+            playerIndex: message.playerIndex,
+            myMark
+        });
+
+        gameStatus.textContent = `You are ${myMark}`;
+    }
+
+    if (message.type === "game.message") {
+        const move = message.payload;
+
+        if (move.action === "move") {
+            makeMove(move.cell, move.mark);
+        }
+    }
+
+    if (message.type === "session.opponent_disconnected") {
+        gameStatus.textContent = "Your opponent disconnected";
+    }
+})
+
+async function startGame() {
+    try {
+        await connect();
+
+        sendMessage({
+            type: "session.join",
+            game: "tictactoe"
+            
+        });
+
+        console.log("Requested a match");
+    }
+    catch( error) {
+        console.error("Connection failed: ", error);
+    }
+}
+
+startGame();
+
+function makeMove(index, mark) {
+    if (gameOver || cells[index].textContent !== "") {
+        return;
+    }
+
+    // TODO: Legg til funksjonalitet for muligens rematch?
+
+    cells[index].textContent = mark;
+
+    const winner = checkWins(cells);
+
+    if (winner !== "") {
+	gameStatus.textContent = `Player ${winner} wins`;
+	gameOver = true;
+
+	sendMatchResult(winner === "X" ? "player1" : "player2");
+	return;
+    }
+
+    if (checkDraw()) {
+        gameStatus.textContent = "It's a draw!";
+        gameOver = true;
+
+        sendMatchResult("draw");
+        return;
+    }
+
+    if (currentPlayer === "X") {
+        currentPlayer = "O";
+    }
+    else {
+        currentPlayer = "X";
+    }
+}
+
+function sendMatchResult(winner) {
+	if (!conn) {
+		console.error("No websocket connection");
+		return;
+	}
+
+	conn.send(JSON.stringify({
+		type: "match_result",
+		payload: {
+			type: "ticTacToe",
+			winner: winner,
+			player1: "spiller1Brukernavn",
+			player2: "spiller2Brukernavn"
+		}
+	}));
+}
