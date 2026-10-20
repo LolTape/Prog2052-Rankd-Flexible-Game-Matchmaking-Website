@@ -1,4 +1,4 @@
-package internal
+package elo
 
 import (
 	"context"

@@ -1,10 +1,12 @@
-package internal
+package websocket
 
 import (
-	"log"
-	"github.com/gorilla/websocket"
-	"encoding/json"
 	"context"
+	"encoding/json"
+	"log"
+	"spillserver/internal/elo"
+
+	"github.com/gorilla/websocket"
 )
 
 type ClientList map[*Client]bool
@@ -66,21 +68,21 @@ func (c* Client) writeMessages() {
 
 
 func (c *Client) handleMatchResult(payload json.RawMessage) {
-	var result MatchResult
+	var result elo.MatchResult
 
 	if err := json.Unmarshal(payload, &result); err != nil {
 		log.Println("invalid match result:", err)
 		return
 	}
 
-	gameType := GameType(result.Type)
+	gameType := elo.GameType(result.Type)
 
-	if gameType != GameTicTacToe && gameType != GameBattleship {
+	if gameType != elo.GameTicTacToe && gameType != elo.GameBattleship {
 		log.Println("unknown game type:", result.Type)
 		return
 	}
 
-	updater := &EloUpdater{
+	updater := &elo.EloUpdater{
 		Users: c.manager.Users,
 	}
 

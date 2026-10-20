@@ -1,4 +1,4 @@
-package internal
+package websocket
 
 import (
 	"crypto/rand"

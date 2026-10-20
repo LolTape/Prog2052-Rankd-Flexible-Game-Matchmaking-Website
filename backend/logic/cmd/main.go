@@ -16,7 +16,7 @@ func main() {
 	port := os.Getenv(consts.PortFromEnv)
 	if port == "" {
 		log.Println("$PORT has not been set. Default: 8080")
-		port = "8080"
+		port = "8081"
 	} else {
 		log.Println("$PORT has been set: ", port)
 	}
