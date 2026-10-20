@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	kivik "github.com/go-kivik/kivik/v4"
@@ -33,6 +34,9 @@ type Store struct {
 	mu        sync.RWMutex
 	servers   ServersConfig
 	serversAt time.Time
+
+	logicNext atomic.Uint64 // round-robin counter for logikk servers letting us equlize the load
+	// We need to use an atomic variable so its safe for multiple go ruttines. This way we dont need to mutex lock it.
 }
 
 const serversCacheTTL = 30 * time.Second
@@ -119,10 +123,15 @@ func (s *Store) LogicServer(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if len(cfg.Logikk) == 0 {
+	n := len(cfg.Logikk)
+	if n == 0 {
 		return "", fmt.Errorf("config/servers has no logikk entry")
 	}
-	return s.withPort(cfg.Logikk[0]), nil
+
+	i := s.logicNext.Add(1) - 1 // returns the new value, so subtract to start at 0
+	// Since the counter will just keep increasing, we need modulo to keep it in the wanted range, If the counter ever
+	// is filled then it will just wrapp around again.
+	return s.withPort(cfg.Logikk[i%uint64(n)]), nil
 }
 
 // byType returns the addresses whose type matches game. The comparison is
