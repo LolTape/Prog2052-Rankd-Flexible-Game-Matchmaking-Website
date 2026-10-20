@@ -67,6 +67,7 @@ func addPlayerToQueue(playerID string, elo int) bool {
 	playerQueue = append(playerQueue, model.QueueEntry{
 		PlayerID: playerID,
 		ELO:      elo,
+		QueuedAt: time.Now(),
 	})
 
 	return true
@@ -91,35 +92,67 @@ func (h *Handler) GetMatch() []string {
 		return nil
 	}
 
-	const (
-		initialDifference = 0.01
-		increment         = 0.01
-		maxDifference     = 0.8
-	)
+	now := time.Now()
 
-	for difference := initialDifference; difference <= maxDifference; difference += increment {
-		for i := 0; i < n-1; i++ {
-			for j := i + 1; j < n; j++ {
-				if matchmaking.CheckMatch(
-					playerQueue[i],
-					playerQueue[j],
-					difference,
-				) {
-					match := []string{
-						playerQueue[i].PlayerID,
-						playerQueue[j].PlayerID,
-					}
+	for i := 0; i < n-1; i++ {
+		for j := i + 1; j < n; j++ {
+			differenceI := allowedDifference(playerQueue[i], now)
+			differenceJ := allowedDifference(playerQueue[j], now)
 
-					playerQueue = append(playerQueue[:j], playerQueue[j+1:]...)
-					playerQueue = append(playerQueue[:i], playerQueue[i+1:]...)
-
-					return match
+			difference := differenceI
+			if differenceJ > difference {
+				difference = differenceJ
+			}
+			log.Printf(
+				"Checking match between %q (ELO: %d) and %q (ELO: %d) with allowed difference %.2f",
+				playerQueue[i].PlayerID, playerQueue[i].ELO,
+				playerQueue[j].PlayerID, playerQueue[j].ELO,
+				difference,
+			)
+			if matchmaking.CheckMatch(
+				playerQueue[i],
+				playerQueue[j],
+				difference,
+			) {
+				match := []string{
+					playerQueue[i].PlayerID,
+					playerQueue[j].PlayerID,
 				}
+
+				playerQueue = append(
+					playerQueue[:j],
+					playerQueue[j+1:]...,
+				)
+				playerQueue = append(
+					playerQueue[:i],
+					playerQueue[i+1:]...,
+				)
+
+				return match
 			}
 		}
 	}
 
 	return nil
+}
+
+func allowedDifference(entry model.QueueEntry, now time.Time) float64 {
+	const (
+		initialDifference = 0.1
+		increment         = 0.1
+		maxDifference     = 0.8
+		secondsPerStep    = 20
+	)
+
+	waited := now.Sub(entry.QueuedAt)
+	steps := int(waited.Seconds()) / secondsPerStep
+
+	difference := initialDifference + float64(steps)*increment
+	if difference > maxDifference {
+		return maxDifference
+	}
+
+	return difference
 }
 
 // matchAndNotify finds a match and asks the WebSocket manager
