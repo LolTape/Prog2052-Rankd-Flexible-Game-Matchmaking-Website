@@ -72,3 +72,9 @@ type GameElo struct {
 	Elo         int `json:"elo"`
 	GamesPlayed int `json:"gamesPlayed"`
 }
+
+type CreateMatchRequest struct {
+	ID      string   `json:"id"`
+	Game    string   `json:"game"`
+	Players []string `json:"players"`
+}

@@ -1,11 +1,15 @@
 package manager
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"log"
+	"main/matchmaker/internal/consts"
 	"net/http"
+	"os"
+	"time"
 
 	kivik "github.com/go-kivik/kivik/v4"
 	"github.com/gorilla/websocket"
@@ -200,6 +204,59 @@ func (m *Manager) CreateMatchedSession(
 		PlayerIndex: 1,
 		Game:        game,
 	})
+
+	// Send an HTTP POST request with all session and player information to the game server
+	go func() {
+		payload := CreateMatchRequest{
+			ID:   session.ID,
+			Game: game,
+			Players: []string{
+				playerA.playerID,
+				playerB.playerID,
+			},
+		}
+
+		body, err := json.Marshal(payload)
+		if err != nil {
+			log.Println("Failed to encode match request:", err)
+			return
+		}
+
+		url := os.Getenv(consts.SpillserverURL)
+
+		client := &http.Client{
+			Timeout: 10 * time.Second,
+		}
+
+		req, err := http.NewRequest(
+			http.MethodPost,
+			url,
+			bytes.NewBuffer(body),
+		)
+		if err != nil {
+			log.Println("Failed to create match request:", err)
+			return
+		}
+
+		req.Header.Set("Content-Type", "application/json")
+
+		resp, err := client.Do(req)
+		if err != nil {
+			log.Println("Failed to call matchmaker:", err)
+			return
+		}
+		defer resp.Body.Close()
+
+		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+			log.Printf(
+				"Matchmaker returned status: %s",
+				resp.Status,
+			)
+			return
+		}
+
+		log.Printf("Matchmaker notified successfully: %s", session.ID)
+	}()
 
 	return true
 }
