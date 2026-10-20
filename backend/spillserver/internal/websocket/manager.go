@@ -22,12 +22,14 @@ var (
 	}
 )
 
-func NewManager(users *kivik.DB) *Manager{
+func NewManager(users *kivik.DB, matches *kivik.DB) *Manager{
 	return &Manager{
 		clients: make(map[*Client]bool),	// Create the client list whenever we create a manager to avoid nullpoint exception
 		session: make(map[string]*Session),
 		waiting: make(map[string]*Client), // TODO: To be removed once matchmaking is in place
 		Users:   users,
+		players: make(map[string]*Client),
+		Matches: matches,
 	}
 }
 
@@ -86,6 +88,10 @@ func (m *Manager) removeClient(c *Client) {
 	// Burde håndteres senere av matchmaker, for den sletter folk fra Kø
 	delete(m.clients, c)
 
+	if m.players[c.username] == c {
+		delete(m.players, c.username)
+	}
+
 	for game, waitingClient := range m.waiting {
 		if waitingClient == c {
 			delete(m.waiting, game)
@@ -109,8 +115,9 @@ func (m *Manager) removeClient(c *Client) {
 				SessionID: session.ID,
 			})
 		}
-		close(c.egress)
+		
 	}
+	close(c.egress)
 }
 
 // Funksjonen som encoder kode og sender det
@@ -146,11 +153,42 @@ func (m *Manager) handleMessage(c *Client, data []byte) {
 
 	case "game.message", "chat.message":
 		m.relay(c, msg)
+	case "player.register":
+		if msg.PlayerID == "" {
+			return
+		}
+		if !m.registerPlayer(c, msg.PlayerID) {
+			log.Println("Player registration rejected")
+		}
 	default:
 		log.Println("Unknown message type: ", msg.Type)
 	}
 }
 
+func (m *Manager) registerPlayer(c *Client, username string) bool {
+    m.mu.Lock()
+    defer m.mu.Unlock()
+
+    if !m.clients[c] || username == "" {
+        return false
+    }
+
+    // Reject duplicate active usernames.
+    if existing := m.players[username]; existing != nil &&
+        existing != c && m.clients[existing] {
+        return false
+    }
+
+    // Don't let one connection register multiple usernames.
+    if c.username != "" && c.username != username {
+        return false
+    }
+
+    c.username = username
+    m.players[username] = c
+
+    return true
+}
 
 func (m *Manager) joinSession(c *Client, game string) {
 	m.mu.Lock()

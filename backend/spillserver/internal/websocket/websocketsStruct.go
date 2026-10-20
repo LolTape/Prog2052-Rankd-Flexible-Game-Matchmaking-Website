@@ -15,6 +15,9 @@ type Manager struct {
 	session map[string]*Session
 	waiting map[string]*Client // TODO: Remove and replace with actual matchmaking system, only for test purposes
 	Users   *kivik.DB
+	Matches *kivik.DB
+	players map[string]*Client
+
 }
 
 // TODO: potential remove
@@ -25,6 +28,7 @@ type Room struct {
 
 type Client struct {
 	id          string
+	username 	string
 	manager     *Manager
 	connection  *websocket.Conn
 	egress      chan []byte
@@ -47,3 +51,20 @@ type Session struct {
 	Game    string
 	Players [2]*Client
 }
+
+type CreateMatchRequest struct {
+	ID 	string `json:"id"`
+	Game string `json:"game"`		// Game name
+	Players []string `json:"players"`
+}
+
+type MatchDocument struct {
+	ID 	string 		`json:"_id"`
+	Game 	string 	`json:"game"`
+	Players []string `json:"players"`
+	Status 	string 	`json:"status"`
+	Server 	string 	`json:"server"`
+}
+
+
+// { "_id": "<matchID>", "game": "TicTacToe", "players": ["alice", "bob"], "server": "10.0.0.5", "status": "created" }

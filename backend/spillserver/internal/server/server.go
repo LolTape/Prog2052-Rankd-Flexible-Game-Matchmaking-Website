@@ -14,9 +14,11 @@ func SetupAPI() {
 	}
 
 	users := client.DB("brukere")
+	matches := client.DB("matchlogg")
 
-	websocketManager := websocket.NewManager(users)
+	websocketManager := websocket.NewManager(users, matches)
 
-	http.HandleFunc("/play/{matchId}", websocketManager.ServeWS)
+	http.HandleFunc("/ws", websocketManager.ServeWS)
+	http.HandleFunc("/match/{id}", websocketManager.CreateMatch)
 	http.Handle("/", http.FileServer(http.Dir("../../frontend")))
 }
