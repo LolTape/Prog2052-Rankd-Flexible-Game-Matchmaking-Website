@@ -3,7 +3,7 @@ package server
 import (
 	"log"
 	"main/couchdb"
-	"main/matchmaker/handler"
+	"main/matchmaker/internal/handler"
 	"main/matchmaker/internal/manager"
 	"main/matchmaker/internal/queue"
 	"net/http"
