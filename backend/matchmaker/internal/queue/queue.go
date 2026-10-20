@@ -29,7 +29,11 @@ func (h *Handler) JoinQueue(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var player struct {
-		ELO int `json:"elo"`
+		UserELOs struct {
+			TicTacToe struct {
+				ELO int `json:"elo"`
+			} `json:"ticTacToe"`
+		} `json:"userelos"`
 	}
 
 	row := h.DB.Get(r.Context(), req.PlayerID)
@@ -39,7 +43,9 @@ func (h *Handler) JoinQueue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	added := addPlayerToQueue(req.PlayerID, player.ELO)
+	elo := player.UserELOs.TicTacToe.ELO
+
+	added := addPlayerToQueue(req.PlayerID, elo)
 	if !added {
 		http.Error(w, "Player is already queued", http.StatusConflict)
 		return

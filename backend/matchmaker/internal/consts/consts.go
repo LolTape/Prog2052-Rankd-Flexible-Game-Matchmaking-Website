@@ -18,3 +18,5 @@ const (
 	GET_MATCH_PATH         = "/queue/match"
 	REMOVE_FROM_QUEUE_PATH = "/queue/remove"
 )
+
+const SpillserverURL = "SPILLSERVER_URL"
