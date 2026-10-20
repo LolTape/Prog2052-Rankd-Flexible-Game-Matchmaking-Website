@@ -1,0 +1,26 @@
+.content {
+    flex:1;
+}
+
+.content.darkmode {
+    color: #FFFFFF;
+    flex: 1;
+    background-color: #1E2530
+}
+
+.page-layout {
+    display: flex;
+    flex: 1;
+}
+
+.right-side {
+    width: 80%;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    display: flex;
+    flex-grow: 1;
+}
+
