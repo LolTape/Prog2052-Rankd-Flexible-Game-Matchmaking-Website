@@ -35,3 +35,26 @@ logoutButton.addEventListener("click", async () => {
 
     window.location.href = "http://localhost:8080/api/login"
 });
+
+async function loadProfile() {
+    const response = await fetch("/api/me", {
+        method: "GET",
+        credentials: "same-origin"
+    });
+
+    if (response.status === 401) {
+        window.location.href = "/login/"
+        return;
+    }
+
+    if (!response.ok) {
+        throw new Error("Could not load user profile");
+    }
+
+    const user = await response.json();
+
+    document.getElementById("username").textContent = user.username;
+}
+
+// Når page har blitt loaded, skal vi kalle loadProfile
+document.addEventListener("DOMContentLoaded", loadProfile);
