@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"io"
 	"log"
 	"main/matchmaker/internal/consts"
 	"main/matchmaker/internal/queue"
@@ -270,20 +271,27 @@ func (m *Manager) CreateMatchedSession(
 
 		resp, err := client.Do(req)
 		if err != nil {
-			log.Println("Failed to call matchmaker:", err)
+			log.Println("Failed to call spillserver:", err)
 			return
 		}
 		defer resp.Body.Close()
 
+		responseBody, err := io.ReadAll(resp.Body)
+		if err != nil {
+			log.Printf("Failed to read game server response: %v", err)
+			return
+		}
+
 		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 			log.Printf(
-				"Matchmaker returned status: %s",
+				"Game server returned status %s: %s",
 				resp.Status,
+				string(responseBody),
 			)
 			return
 		}
 
-		log.Printf("Matchmaker notified successfully: %s", session.ID)
+		log.Printf("Spillserver notified successfully: %s", session.ID)
 	}()
 
 	return true

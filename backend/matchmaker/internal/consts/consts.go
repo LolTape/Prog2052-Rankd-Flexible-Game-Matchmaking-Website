@@ -21,4 +21,4 @@ const (
 	BattleShipPath         = "/queue/battleship"
 )
 
-const SpillserverURL = "SPILLSERVER_URL"
+const SpillserverURL = "SpillserverURL"
