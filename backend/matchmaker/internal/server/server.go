@@ -33,7 +33,7 @@ func MainFunction(port string) {
 
 	router := http.NewServeMux()
 
-	router.HandleFunc("/ws", func(w http.ResponseWriter, r *http.Request) {
+	router.HandleFunc("/queue/", func(w http.ResponseWriter, r *http.Request) {
 		wsManager.ServeWS(w, r)
 	})
 
