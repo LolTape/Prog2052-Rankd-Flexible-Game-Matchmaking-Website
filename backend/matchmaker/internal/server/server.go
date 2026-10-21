@@ -8,14 +8,9 @@ import (
 	"main/matchmaker/internal/manager"
 	"main/matchmaker/internal/queue"
 	"net/http"
-
-	"github.com/joho/godotenv"
 )
 
 func MainFunction(port string) {
-	if err := godotenv.Load("../.env"); err != nil {
-		log.Fatal("Error loading .env file: ", err)
-	}
 
 	client, err := couchdb.Connect()
 	if err != nil {
