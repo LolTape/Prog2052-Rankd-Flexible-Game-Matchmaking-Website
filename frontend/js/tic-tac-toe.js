@@ -89,6 +89,10 @@ themeToggle.addEventListener("click", () => {
 onMessage(message => {
     if (message.type === "session.ready") {
         sessionId = message.sessionId;
+        if (game === "tictactoe") {
+            window.location.href = "../tic-tac-toe/index.html";
+            startGame();
+        }
         myMark = message.playerIndex === 0 ? "X" : "O";
         currentPlayer = "X";
 
@@ -136,7 +140,10 @@ async function startGame() {
             throw new Error("Username is missing from user profile");
         }
 
-        await connect();
+
+        let path = `play/${sessionId}`;
+
+        await connect(path);
         await registerPlayer(profile.username);
 
         gameStatus.textContent = "Waiting for the matchmaker...";
@@ -154,7 +161,6 @@ async function startGame() {
     }
 }
 
-startGame();
 
 function makeMove(index, mark) {
     if (gameOver || cells[index].textContent !== "") {
