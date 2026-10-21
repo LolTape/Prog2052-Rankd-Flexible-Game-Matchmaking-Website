@@ -65,7 +65,7 @@ func (m *Manager) CreateMatch(w http.ResponseWriter, r * http.Request) {
         Game:      req.Game,
         Players:   []string{player1.username, player2.username},
         Status:    "active",
-        Server:    "10.0.0.1",
+        Server:    "192.168.0.10",
     }
 
     if m.Matches == nil {
