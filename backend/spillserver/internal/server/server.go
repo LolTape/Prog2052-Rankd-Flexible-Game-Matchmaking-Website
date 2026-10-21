@@ -18,6 +18,6 @@ func SetupAPI() {
 
 	websocketManager := websocket.NewManager(users, matches)
 
-	http.HandleFunc("/ws", websocketManager.ServeWS)
-	http.HandleFunc("/play/{matchID}", websocketManager.CreateMatch)
+	http.HandleFunc("/play/{matchID}", websocketManager.ServeWS)
+	http.HandleFunc("/match", websocketManager.CreateMatch)
 }
