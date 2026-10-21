@@ -1,4 +1,4 @@
-import {connect, sendMessage} from "./websocket";
+import {connect, sendMessage} from "./websocket.js";
 
 async function searchForMatch(game) {
     if (!game) {
