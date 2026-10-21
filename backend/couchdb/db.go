@@ -2,6 +2,7 @@ package couchdb
 
 import (
 	"fmt"
+	"log"
 	"os"
 
 	kivik "github.com/go-kivik/kivik/v4"
@@ -10,17 +11,16 @@ import (
 )
 
 func Connect() (*kivik.Client, error) {
-	err := godotenv.Load()
-    if err != nil {
-        panic(err)
-    }
-	
+	if err := godotenv.Load(); err != nil {
+		log.Println("no .env file found; using container environment variables")
+	}
+
 	couchURL := os.Getenv("COUCHDB_URL")
 	couchUser := os.Getenv("COUCHDB_USER")
 	couchPassword := os.Getenv("COUCHDB_PASSWORD")
 
 	client, err := kivik.New(
-		"couch", 
+		"couch",
 		fmt.Sprintf("http://%s:%s@%s:5984/", couchUser, couchPassword, couchURL),
 	)
 
