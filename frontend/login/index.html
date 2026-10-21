@@ -3,19 +3,21 @@
 <head>
     <meta charset="UTF-8" />
     <title>Rankd</title>
-    <link rel="stylesheet" href="/css/login.css">
+    <link rel="stylesheet" href="./login.css">
+    <link rel="icon" type="image/svg" href="./rankd_icon.svg">
 </head>
 <body>
     <header>
-        <h1 class="heading">Rankd</h1>
+        <div id="gridLogo">
+            <div><img src="./rankd_icon.svg" alt="Logo"></div>
+            <div><h1 class="heading">Rankd</h1></div>
+        </div>
         <h3 id="auth-title">Login </h3> 
     </header>
     <div class="container">
         <div class="auth-switch">
-            <div class="auth-button"></div>
-
-            <button id="login-button" hidden>Login</button>
-            <button id="register-button">Register</button>
+            <button id="login-button">Go to login</button>
+            <button id="register-button">Go to register</button>
         </div>
     
         <form id="login-form" class="auth-form">
@@ -38,6 +40,6 @@
             <button type="submit">Register</button>
         </form>
     </div>
-    <script src="../js/login.js"></script>
+    <script src="./login.js"></script>
 </body>
 </html>
