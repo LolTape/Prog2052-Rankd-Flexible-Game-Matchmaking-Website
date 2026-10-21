@@ -13,7 +13,7 @@ func main() {
 	log.Println("Starting server, current time: ", consts.StartTime)
 
 	// Handle port assignment (either based on environment variable, or local override)
-	port := os.Getenv("../.env")
+	port := os.Getenv(consts.PortFromEnv)
 	if port == "" {
 		log.Println("$PORT has not been set. Default: 8080")
 		port = "8080"
