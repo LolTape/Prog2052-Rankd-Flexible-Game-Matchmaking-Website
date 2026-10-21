@@ -1,6 +1,6 @@
 import {connect, sendMessage} from "./websocket.js";
 
-async function searchForMatch(game) {
+export async function searchForMatch(game) {
     if (!game) {
         console.error("No game selected");
         return;
