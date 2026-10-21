@@ -81,7 +81,6 @@ export function onMessage(handler) {
     return () => handlers.delete(handler);
 }
 
-
 export async function registerPlayer(username) {
     if (typeof username !== "string" || username.trim() === "") {
         throw new Error("A username is required to register the player");
@@ -93,6 +92,7 @@ export async function registerPlayer(username) {
     });
 }
 
+/*
 export async function joinSession(game) {
     if (typeof game !== "string" || game.trim() === "") {
         throw new Error("A game name is required to join a session");
@@ -104,3 +104,4 @@ export async function joinSession(game) {
         game: game.trim()
     });
 }
+*/

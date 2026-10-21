@@ -1,6 +1,6 @@
-import {connect, sendMessage} from "./websocket";
+import {connect, sendMessage} from "./websocket.js";
 
-async function searchForMatch(game) {
+export async function searchForMatch(game) {
     if (!game) {
         console.error("No game selected");
         return;
@@ -42,6 +42,7 @@ async function searchForMatch(game) {
         console.error("Connection failed: ", error);
         return;
     }
+
 
     if (game === "tictactoe") {
         window.location.href = "../tic-tac-toe/index.html";
