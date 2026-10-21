@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"log"
 	"main/matchmaker/internal/consts"
+	"main/matchmaker/internal/queue"
 	"net/http"
 	"os"
 	"time"
@@ -44,7 +45,12 @@ func newID() string {
 }
 
 // ServeWS upgrades an HTTP connection and registers the client.
-func (m *Manager) ServeWS(w http.ResponseWriter, r *http.Request, game string) {
+func (m *Manager) ServeWS(
+	w http.ResponseWriter,
+	r *http.Request,
+	game string,
+	queueHandler *queue.Handler,
+) {
 	log.Println("New WebSocket connection attempt")
 
 	playerID := r.URL.Query().Get("player_id")
@@ -65,8 +71,30 @@ func (m *Manager) ServeWS(w http.ResponseWriter, r *http.Request, game string) {
 
 	m.addClient(client)
 
-	log.Println("WebSocket connected for player:", playerID)
+	log.Printf(
+		"WebSocket connected for player %s (game: %s)",
+		playerID,
+		game,
+	)
 
+	// Immediately join the matchmaking queue.
+	if err := queueHandler.JoinQueuePlayer(r.Context(), playerID); err != nil {
+		log.Printf("Failed to add player %s to queue: %v", playerID, err)
+		conn.WriteMessage(
+			websocket.CloseMessage,
+			websocket.FormatCloseMessage(
+				websocket.ClosePolicyViolation,
+				"Failed to join matchmaking queue",
+			),
+		)
+		conn.Close()
+		m.removeClient(client)
+		return
+	}
+
+	log.Printf("Player %s successfully joined the queue", playerID)
+
+	// Start WebSocket read/write loops.
 	go client.writeMessages()
 	go client.readMessages()
 }

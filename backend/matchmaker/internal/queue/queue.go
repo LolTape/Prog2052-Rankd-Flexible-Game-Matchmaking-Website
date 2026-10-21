@@ -1,7 +1,9 @@
 package queue
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"log"
 	"main/matchmaker/internal/matchmaking"
 	"main/matchmaker/internal/model"
@@ -223,4 +225,35 @@ func (h *Handler) StartMatchmakingWorker() {
 	for range ticker.C {
 		h.matchAndNotify()
 	}
+}
+
+func (h *Handler) JoinQueuePlayer(
+	ctx context.Context,
+	playerID string,
+) error {
+	if playerID == "" {
+		return errors.New("player_id is required")
+	}
+
+	var player struct {
+		UserELOs struct {
+			TicTacToe struct {
+				ELO int `json:"elo"`
+			} `json:"ticTacToe"`
+		} `json:"userelos"`
+	}
+
+	row := h.DB.Get(ctx, playerID)
+	if err := row.ScanDoc(&player); err != nil {
+		return err
+	}
+
+	elo := player.UserELOs.TicTacToe.ELO
+
+	if !addPlayerToQueue(playerID, elo) {
+		return errors.New("player is already queued")
+	}
+
+	log.Printf("Player %q joined queue with ELO %d", playerID, elo)
+	return nil
 }

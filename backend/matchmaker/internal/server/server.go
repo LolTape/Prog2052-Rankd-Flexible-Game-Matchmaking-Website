@@ -34,11 +34,11 @@ func MainFunction(port string) {
 	})
 
 	router.HandleFunc(consts.TicTacToePath, func(w http.ResponseWriter, r *http.Request) {
-		wsManager.ServeWS(w, r, "tictactoe")
+		wsManager.ServeWS(w, r, "tictactoe", queueHandler)
 	})
 
 	router.HandleFunc(consts.BattleShipPath, func(w http.ResponseWriter, r *http.Request) {
-		wsManager.ServeWS(w, r, "battleship")
+		wsManager.ServeWS(w, r, "battleship", queueHandler)
 	})
 
 	go queueHandler.StartMatchmakingWorker()
