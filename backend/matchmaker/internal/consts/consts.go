@@ -17,6 +17,8 @@ const (
 	GET_QUEUE_PATH         = "/queue/get"
 	GET_MATCH_PATH         = "/queue/match"
 	REMOVE_FROM_QUEUE_PATH = "/queue/remove"
+	TicTacToePath          = "/queue/tictactoe"
+	BattleShipPath         = "/queue/battleship"
 )
 
 const SpillserverURL = "SPILLSERVER_URL"

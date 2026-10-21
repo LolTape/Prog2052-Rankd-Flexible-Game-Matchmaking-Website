@@ -44,7 +44,7 @@ func newID() string {
 }
 
 // ServeWS upgrades an HTTP connection and registers the client.
-func (m *Manager) ServeWS(w http.ResponseWriter, r *http.Request) {
+func (m *Manager) ServeWS(w http.ResponseWriter, r *http.Request, game string) {
 	log.Println("New WebSocket connection attempt")
 
 	playerID := r.URL.Query().Get("player_id")

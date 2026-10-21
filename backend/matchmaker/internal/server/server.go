@@ -3,6 +3,7 @@ package server
 import (
 	"log"
 	"main/couchdb"
+	"main/matchmaker/internal/consts"
 	"main/matchmaker/internal/handler"
 	"main/matchmaker/internal/manager"
 	"main/matchmaker/internal/queue"
@@ -33,12 +34,16 @@ func MainFunction(port string) {
 
 	router := http.NewServeMux()
 
-	router.HandleFunc("/queue/", func(w http.ResponseWriter, r *http.Request) {
-		wsManager.ServeWS(w, r)
-	})
-
 	router.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		handler.HandleRequests(w, r, queueHandler)
+	})
+
+	router.HandleFunc(consts.TicTacToePath, func(w http.ResponseWriter, r *http.Request) {
+		wsManager.ServeWS(w, r, "tictactoe")
+	})
+
+	router.HandleFunc(consts.BattleShipPath, func(w http.ResponseWriter, r *http.Request) {
+		wsManager.ServeWS(w, r, "battleship")
 	})
 
 	go queueHandler.StartMatchmakingWorker()
