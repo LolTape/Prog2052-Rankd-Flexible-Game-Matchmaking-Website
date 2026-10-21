@@ -20,6 +20,7 @@ const (
 // URL paths as constants
 const (
 	DEFAULT_PATH  = "/"
+	HEALTH_PATH   = "/healthz"
 	LOGIN_PAGE    = "/login/" // served from site/login/index.html, this is not checked for auth
 	API_PATH      = "/api/"   // everything using api goes to the business logic server
 	LOGIN_PATH    = "/api/login"
@@ -28,7 +29,7 @@ const (
 	QUEUE_PATH    = "GET /queue/{game}"
 )
 
-// Static asset prefixes the login page needs before the user is logged in
+// Static asset prefixes the login page needs before the user is logged in, in case of more we can add them here
 var PublicStaticPaths = []string{"/login/"}
 
 // CouchDB names

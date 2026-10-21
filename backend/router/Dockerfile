@@ -31,3 +31,11 @@ COPY site ./site
 
 # Run the server binary
 CMD ["./server"]
+
+
+# Build the image:
+# docker build -t router .
+# Run the image:
+# docker run -d --name router --env-file .env -p 8080:8080 --restart unless-stopped router
+# See logg:
+# docker logs -f router
