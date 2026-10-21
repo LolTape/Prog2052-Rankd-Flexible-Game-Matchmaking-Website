@@ -34,6 +34,11 @@ func MainFunction(port string) {
 	mux := http.NewServeMux()
 	fileServer := http.FileServer(http.Dir("site"))
 
+	// Health endpoit for haproxy to check against
+	mux.HandleFunc("GET "+consts.HEALTH_PATH, func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte("ok"))
+	})
+
 	// Login and register go straight to the business logic server, which
 	// creates the session and sets the cookie. Here we don't have to auth
 	mux.HandleFunc("POST "+consts.LOGIN_PATH, rt.api)
