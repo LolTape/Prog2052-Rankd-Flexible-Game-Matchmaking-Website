@@ -1,10 +1,15 @@
 package websocket
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 	"strings"
+	"time"
+
+	"github.com/go-kivik/kivik/v4"
 )
 
 func (m *Manager) CreateMatch(w http.ResponseWriter, r *http.Request) {
@@ -84,5 +89,55 @@ func (m *Manager) CreateMatch(w http.ResponseWriter, r *http.Request) {
 		"status":    "created",
 	}); err != nil {
 		log.Printf("Failed to encode match response for %s: %v", session.ID, err)
+	}
+}
+
+// finishMatch marks the matchlogg document as finished. CouchDB needs the
+// current _rev, so read first, then write; retry once if someone else
+// updated the document in between.
+func (m *Manager) finishMatch(ctx context.Context, matchID, winner string) error {
+	var lastErr error
+	for attempt := 0; attempt < 2; attempt++ {
+		var doc MatchDocument
+		if err := m.Matches.Get(ctx, matchID).ScanDoc(&doc); err != nil {
+			return fmt.Errorf("read match %s: %w", matchID, err)
+		}
+
+		doc.Status = "finished"
+		doc.Winner = winner
+
+		if _, err := m.Matches.Put(ctx, matchID, doc); err == nil {
+			return nil
+		} else if kivik.HTTPStatus(err) != http.StatusConflict {
+			return fmt.Errorf("update match %s: %w", matchID, err)
+		} else {
+			lastErr = err
+		}
+	}
+	return fmt.Errorf("update match %s: %w", matchID, lastErr)
+}
+
+// closeSession removes the match from memory, tells both players the game
+// is over and closes their connections. It must NOT hold m.mu while closing:
+// cleanup() -> removeClient() takes the lock itself.
+func (m *Manager) closeSession(session *Session, winner string) {
+	m.mu.Lock()
+	delete(m.session, session.ID)
+	var players []*Client
+	for _, p := range session.Players {
+		if p != nil && m.clients[p] {
+			players = append(players, p)
+		}
+	}
+	m.mu.Unlock()
+
+	for _, p := range players {
+		m.send(p, Message{Type: "game_over", SessionID: session.ID, PlayerID: winner})
+	}
+
+	// Give the write loop a moment to flush game_over before the socket closes.
+	time.Sleep(100 * time.Millisecond)
+	for _, p := range players {
+		p.cleanup()
 	}
 }

@@ -98,8 +98,14 @@ func (c *Client) handleMatchResult(payload json.RawMessage) {
 		log.Println("Elo update failed:", err)
 	}
 
-	// todo: stauts finished
-	// todo: Fjern fra spillserveren
+	// Mark the match finished in matchlogg
+	if err := c.manager.finishMatch(context.Background(), c.session.ID, result.Winner); err != nil {
+		log.Println("could not mark match finished:", err)
+	}
+
+	// Remove the match and both players from the server
+	c.manager.closeSession(c.session, result.Winner)
+
 }
 
 // Kobler av clienten og sletter det fra manageren

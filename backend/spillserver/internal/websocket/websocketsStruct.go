@@ -66,10 +66,12 @@ type CreateMatchRequest struct {
 
 type MatchDocument struct {
 	ID      string   `json:"_id"`
+	Rev     string   `json:"_rev,omitempty"`
 	Game    string   `json:"game"`
 	Players []string `json:"players"`
 	Status  string   `json:"status"`
 	Server  string   `json:"server"`
+	Winner  string   `json:"winner,omitempty"`
 }
 
 // { "_id": "<matchID>", "game": "TicTacToe", "players": ["alice", "bob"], "server": "10.0.0.5", "status": "created" }

@@ -260,7 +260,7 @@ func (m *Manager) removeClient(c *Client) {
 	if session != nil {
 		session.Players[c.playerIndex] = nil
 
-		if session.Started {
+		if session.Started && !session.Finished {
 			opponentIndex := 1 - c.playerIndex
 			opponent := session.Players[opponentIndex]
 			delete(m.session, session.ID)
