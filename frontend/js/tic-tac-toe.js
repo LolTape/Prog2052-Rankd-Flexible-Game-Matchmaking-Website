@@ -203,7 +203,7 @@ function makeMove(index, mark) {
         gameStatus.textContent = "It's a draw!";
         gameOver = true;
 
-        sendMatchResult("draw");
+        sendMatchResult("draw", myMark === "X" ? mePlayer : opponent, myMark !== "X" ? mePlayer : opponent);
         return;
     }
 
