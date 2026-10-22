@@ -192,11 +192,11 @@ function makeMove(index, mark) {
     const winner = checkWins(cells);
 
     if (winner !== "") {
-	gameStatus.textContent = `Player ${winner} wins`;
-	gameOver = true;
+	    gameStatus.textContent = `Player ${winner} wins`;
+	    gameOver = true;
 
-	sendMatchResult(winner === "X" ? "player1" : "player2", myMark === "X" ? mePlayer : opponent, myMark !== "X" ? mePlayer : opponent);
-	return;
+	    sendMatchResult(winner === "X" ? "player1" : "player2", myMark === "X" ? mePlayer : opponent, myMark !== "X" ? mePlayer : opponent);
+	    return;
     }
 
     if (checkDraw()) {
