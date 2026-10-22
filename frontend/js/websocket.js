@@ -2,7 +2,7 @@ export let conn = null;
 let connectionPromise = null;
 const handlers = new Set();
 
-export function connect() {
+export function connect(path) {
     if (conn?.readyState === WebSocket.OPEN) {
         return Promise.resolve(conn);
     }
@@ -12,7 +12,7 @@ export function connect() {
     }
 
     const protocol = location.protocol === "https:" ? "wss:" : "ws:";
-    const ws = new WebSocket(`${protocol}//${location.host}/ws`);
+    const ws = new WebSocket(`${protocol}//${location.host}/${path}`);
     conn = ws;
 
     connectionPromise = new Promise((resolve, reject) => {
@@ -86,13 +86,13 @@ export async function registerPlayer(username) {
         throw new Error("A username is required to register the player");
     }
 
-    await connect();
     sendMessage({
         type: "player.register",
         playerId: username.trim()
     });
 }
 
+/*
 export async function joinSession(game) {
     if (typeof game !== "string" || game.trim() === "") {
         throw new Error("A game name is required to join a session");
@@ -104,3 +104,4 @@ export async function joinSession(game) {
         game: game.trim()
     });
 }
+*/

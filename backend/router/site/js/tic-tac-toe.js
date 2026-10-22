@@ -1,4 +1,4 @@
-import {connect, sendMessage, onMessage} from "./websocket.js"
+import {connect, sendMessage, onMessage, registerPlayer} from "./websocket.js"
  
 const cells = document.querySelectorAll(".game-board button");
 const gameStatus = document.getElementById("game-status");
@@ -89,6 +89,10 @@ themeToggle.addEventListener("click", () => {
 onMessage(message => {
     if (message.type === "session.ready") {
         sessionId = message.sessionId;
+        if (game === "tictactoe") {
+            window.location.href = "../tic-tac-toe/index.html";
+            startGame();
+        }
         myMark = message.playerIndex === 0 ? "X" : "O";
         currentPlayer = "X";
 
@@ -116,22 +120,47 @@ onMessage(message => {
 
 async function startGame() {
     try {
-        await connect();
-
-        sendMessage({
-            type: "session.join",
-            game: "tictactoe"
-            
+        const response = await fetch("/api/me", {
+            method: "GET",
+            credentials: "same-origin"
         });
 
-        console.log("Requested a match");
+        if (response.status === 401) {
+            window.location.href = "/login/";
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error("Failed to fetch user");
+        }
+
+        const profile = await response.json();
+
+        if (typeof profile.username !== "string" || profile.username.trim() === "") {
+            throw new Error("Username is missing from user profile");
+        }
+
+
+        let path = `play/${sessionId}`;
+
+        await connect(path);
+        await registerPlayer(profile.username);
+
+        gameStatus.textContent = "Waiting for the matchmaker...";
+        console.log("Player registered: ", profile.username);
+        // sendMessage({
+        //     type: "session.join",
+        //     game: "tictactoe"
+            
+        // });
+
+        // console.log("Requested a match");
     }
     catch( error) {
         console.error("Connection failed: ", error);
     }
 }
 
-startGame();
 
 function makeMove(index, mark) {
     if (gameOver || cells[index].textContent !== "") {
@@ -169,18 +198,16 @@ function makeMove(index, mark) {
 }
 
 function sendMatchResult(winner) {
-	if (!conn) {
-		console.error("No websocket connection");
-		return;
-	}
+	try {
+        sendMessage({
+            type: "game.message",
+            payload: {
+                action: "match_result",
+                winner: winner
+            }
+        });
+    } catch (error) {
+        console.error("Could not send match result:", error);
 
-	conn.send(JSON.stringify({
-		type: "match_result",
-		payload: {
-			type: "ticTacToe",
-			winner: winner,
-			player1: "spiller1Brukernavn",
-			player2: "spiller2Brukernavn"
-		}
-	}));
+    }
 }

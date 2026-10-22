@@ -20,7 +20,7 @@ const (
 // URL paths as constants
 const (
 	DEFAULT_PATH  = "/"
-	HEALTH_PATH   = "/healthz"
+	HEALTH_PATH   = "/healthcheck"
 	LOGIN_PAGE    = "/login/" // served from site/login/index.html, this is not checked for auth
 	API_PATH      = "/api/"   // everything using api goes to the business logic server
 	LOGIN_PATH    = "/api/login"
