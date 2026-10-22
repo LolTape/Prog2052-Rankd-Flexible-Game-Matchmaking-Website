@@ -203,11 +203,13 @@ func (m *Manager) attachClient(client *Client, matchID, username string) (int, s
 		session.Started = true
 		for index, player := range session.Players {
 			m.send(player, Message{
-				Type:        "session.ready",
-				SessionID:   session.ID,
-				PlayerID:    player.id,
-				PlayerIndex: index,
-				Game:        session.Game,
+				Type:           "session.ready",
+				SessionID:      session.ID,
+				PlayerID:       player.id,
+				PlayerIndex:    index,
+				PlayerUsername: player.username,
+				Opponent:       session.Players[1-index].username,
+				Game:           session.Game,
 			})
 		}
 	} else {
@@ -388,12 +390,13 @@ func (m *Manager) joinSession(c *Client, game string) {
 	for index, player := range session.Players {
 		log.Printf("Sending session.ready: client=%s index = %d session = %s", player.id, index, session.ID)
 		m.send(player, Message{
-			Type:        "session.ready",
-			SessionID:   session.ID,
-			PlayerID:    player.id,
-			PlayerIndex: index,
-			Opponent:    session.Players[1-index].id,
-			Game:        game,
+			Type:           "session.ready",
+			SessionID:      session.ID,
+			PlayerID:       player.id,
+			PlayerIndex:    index,
+			PlayerUsername: player.username,
+			Opponent:       session.Players[1-index].username,
+			Game:           game,
 		})
 	}
 }

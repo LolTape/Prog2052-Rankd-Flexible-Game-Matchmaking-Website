@@ -39,13 +39,14 @@ type Client struct {
 }
 
 type Message struct {
-	Type        string          `json:"type"`
-	SessionID   string          `json:"sessionId,omitempty"`
-	PlayerID    string          `json:"playerId,omitempty"`
-	PlayerIndex int             `json:"playerIndex"`
-	Opponent    string          `json:"opponent"`
-	Game        string          `json:"game,omitempty"`
-	Payload     json.RawMessage `json:"payload,omitempty"`
+	Type           string          `json:"type"`
+	SessionID      string          `json:"sessionId,omitempty"`
+	PlayerID       string          `json:"playerId,omitempty"`
+	PlayerIndex    int             `json:"playerIndex"`
+	PlayerUsername string          `json:"playerUsername"`
+	Opponent       string          `json:"opponent"`
+	Game           string          `json:"game,omitempty"`
+	Payload        json.RawMessage `json:"payload,omitempty"`
 }
 
 type Session struct {

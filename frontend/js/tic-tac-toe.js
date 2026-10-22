@@ -109,7 +109,7 @@ onMessage(message => {
         myMark = message.playerIndex === 0 ? "X" : "O";
         currentPlayer = "X";
 
-        mePlayer = message.playerId;
+        mePlayer = message.playerUsername;
         opponent = message.opponent;
 
         console.log("Session ready: ", {
