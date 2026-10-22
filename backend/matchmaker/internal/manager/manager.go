@@ -166,9 +166,16 @@ func (m *Manager) send(c *Client, msg Message) {
 func (m *Manager) CreateMatchedSession(
 	playerAID string,
 	playerBID string,
-	game string) bool {
+	game string,
+) bool {
+	log.Printf(
+		"CreateMatchedSession called: A=%q, B=%q, game=%q",
+		playerAID,
+		playerBID,
+		game,
+	)
+
 	m.mu.Lock()
-	defer m.mu.Unlock()
 
 	var playerA, playerB *Client
 
@@ -183,21 +190,49 @@ func (m *Manager) CreateMatchedSession(
 
 	if playerA == nil || playerB == nil {
 		log.Printf(
-			"Cannot create session: player not connected (A=%s, B=%s)",
+			"Cannot create session: player not connected (A=%s, B=%s, playerAFound=%t, playerBFound=%t)",
 			playerAID,
 			playerBID,
+			playerA != nil,
+			playerB != nil,
 		)
+		m.mu.Unlock()
 		return false
 	}
 
-	if playerA == playerB ||
-		playerA.session != nil ||
-		playerB.session != nil {
+	if playerA == playerB {
+		log.Printf(
+			"Cannot create session: both player IDs resolve to the same client (%s)",
+			playerAID,
+		)
+		m.mu.Unlock()
+		return false
+	}
+
+	if playerA.session != nil {
+		log.Printf(
+			"Cannot create session: player %s already has session %s",
+			playerAID,
+			playerA.session.ID,
+		)
+		m.mu.Unlock()
+		return false
+	}
+
+	if playerB.session != nil {
+		log.Printf(
+			"Cannot create session: player %s already has session %s",
+			playerBID,
+			playerB.session.ID,
+		)
+		m.mu.Unlock()
 		return false
 	}
 
 	sessionID := newID()
 	if sessionID == "" {
+		log.Println("Cannot create session: failed to generate session ID")
+		m.mu.Unlock()
 		return false
 	}
 
@@ -215,9 +250,7 @@ func (m *Manager) CreateMatchedSession(
 	playerB.session = session
 	playerB.playerIndex = 1
 
-	playerA.closeAfterSend = true
-	playerB.closeAfterSend = true
-
+	// Queue session-ready messages for both clients.
 	m.send(playerA, Message{
 		Type:        "session.ready",
 		SessionID:   session.ID,
@@ -234,24 +267,46 @@ func (m *Manager) CreateMatchedSession(
 		Game:        game,
 	})
 
-	// Send an HTTP POST request with all session and player information to the game server
+	m.mu.Unlock()
+
+	log.Printf(
+		"Session %s created successfully for %s and %s (game: %s)",
+		sessionID,
+		playerAID,
+		playerBID,
+		game,
+	)
+
+	playerA.closeAfterSend = true
+	playerB.closeAfterSend = true
+
+	// Notify the game server asynchronously.
 	go func() {
 		payload := CreateMatchRequest{
-			ID:   session.ID,
+			ID:   sessionID,
 			Game: game,
 			Players: []string{
-				playerA.playerID,
-				playerB.playerID,
+				playerAID,
+				playerBID,
 			},
 		}
 
 		body, err := json.Marshal(payload)
 		if err != nil {
-			log.Println("Failed to encode match request:", err)
+			log.Printf("Failed to encode match request: %v", err)
 			return
 		}
 
 		url := os.Getenv(consts.SpillserverURL)
+		log.Printf("Spillserver URL: %q", url)
+
+		if url == "" {
+			log.Printf(
+				"Cannot notify game server: environment variable %q is empty",
+				consts.SpillserverURL,
+			)
+			return
+		}
 
 		client := &http.Client{
 			Timeout: 10 * time.Second,
@@ -260,10 +315,10 @@ func (m *Manager) CreateMatchedSession(
 		req, err := http.NewRequest(
 			http.MethodPost,
 			url,
-			bytes.NewBuffer(body),
+			bytes.NewReader(body),
 		)
 		if err != nil {
-			log.Println("Failed to create match request:", err)
+			log.Printf("Failed to create match request: %v", err)
 			return
 		}
 
@@ -271,18 +326,22 @@ func (m *Manager) CreateMatchedSession(
 
 		resp, err := client.Do(req)
 		if err != nil {
-			log.Println("Failed to call spillserver:", err)
+			log.Printf("Failed to call game server: %v", err)
 			return
 		}
 		defer resp.Body.Close()
 
-		responseBody, err := io.ReadAll(resp.Body)
-		if err != nil {
-			log.Printf("Failed to read game server response: %v", err)
-			return
-		}
-
 		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+			responseBody, readErr := io.ReadAll(resp.Body)
+			if readErr != nil {
+				log.Printf(
+					"Game server returned status %s; failed to read response: %v",
+					resp.Status,
+					readErr,
+				)
+				return
+			}
+
 			log.Printf(
 				"Game server returned status %s: %s",
 				resp.Status,
@@ -291,7 +350,10 @@ func (m *Manager) CreateMatchedSession(
 			return
 		}
 
-		log.Printf("Spillserver notified successfully: %s", session.ID)
+		log.Printf(
+			"Game server notified successfully for session %s",
+			sessionID,
+		)
 	}()
 
 	return true
