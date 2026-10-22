@@ -109,14 +109,17 @@ onMessage(message => {
         myMark = message.playerIndex === 0 ? "X" : "O";
         currentPlayer = "X";
 
+        mePlayer = message.playerId;
+        opponent = message.opponent;
+
         console.log("Session ready: ", {
             sessionId,
             playerIndex: message.playerIndex,
-            myMark
+            myMark,
+            mePlayer,
+            opponent
         });
 
-        mePlayer = message.playerId;
-        opponent = message.opponent;
 
         gameStatus.textContent = `You are ${myMark}`;
     }

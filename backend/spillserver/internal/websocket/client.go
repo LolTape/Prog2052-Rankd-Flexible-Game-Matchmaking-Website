@@ -72,6 +72,8 @@ func (c *Client) handleMatchResult(payload json.RawMessage) {
 		return
 	}
 
+	log.Println(result)
+
 	gameType := elo.GameType(result.Type)
 
 	if gameType != elo.GameTicTacToe && gameType != elo.GameBattleship {
