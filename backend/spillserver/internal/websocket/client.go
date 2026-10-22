@@ -65,6 +65,15 @@ func (c *Client) writeMessages() {
 }
 
 func (c *Client) handleMatchResult(payload json.RawMessage) {
+	// Prevents race condition to the database and makes it so only the winner can report
+	c.manager.mu.Lock()
+	if c.session == nil || c.session.Finished {
+		c.manager.mu.Unlock()
+		return
+	}
+	c.session.Finished = true
+	c.manager.mu.Unlock()
+
 	var result elo.MatchResult
 
 	if err := json.Unmarshal(payload, &result); err != nil {

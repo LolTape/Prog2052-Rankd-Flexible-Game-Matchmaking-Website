@@ -55,6 +55,7 @@ type Session struct {
 	PlayerIDs [2]string
 	Players   [2]*Client
 	Started   bool
+	Finished  bool
 }
 
 type CreateMatchRequest struct {

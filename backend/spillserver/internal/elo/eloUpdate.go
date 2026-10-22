@@ -100,8 +100,8 @@ func (u *EloUpdater) UpdateMatch(ctx context.Context, result MatchResult) error 
 	log.Printf(
 		"%s: %s %d -> %d, %s %d -> %d",
 		gameType,
-		user1.Username, elo1.Elo-newElo1, newElo1,
-		user2.Username, elo2.Elo-newElo2, newElo2,
+		user1.Username, elo1.Elo, newElo1,
+		user2.Username, elo2.Elo, newElo2,
 	)
 
 	elo1.Elo = newElo1
