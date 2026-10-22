@@ -6,30 +6,36 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
-	"github.com/gorilla/websocket"
+	"strings"
+	"time"
+
 	kivik "github.com/go-kivik/kivik/v4"
+	"github.com/gorilla/websocket"
 )
+
+const sessionCreationWait = 15 * time.Second
 
 // The game server has a manager that is dedicated for managing websockets
 
 // Takes http request and upgrades it's conenction from http requests to websocket
 var (
-	websocketUpgrader = websocket.Upgrader {
+	websocketUpgrader = websocket.Upgrader{
 		// variables for keeping packages at an ok size
-		ReadBufferSize: 1024,
+		ReadBufferSize:  1024,
 		WriteBufferSize: 1024,
-
 	}
 )
 
-func NewManager(users *kivik.DB, matches *kivik.DB) *Manager{
+func NewManager(users *kivik.DB, matches *kivik.DB) *Manager {
 	return &Manager{
-		clients: make(map[*Client]bool),	// Create the client list whenever we create a manager to avoid nullpoint exception
-		session: make(map[string]*Session),
-		waiting: make(map[string]*Client), // TODO: To be removed once matchmaking is in place
-		Users:   users,
-		players: make(map[string]*Client),
-		Matches: matches,
+		clients:        make(map[*Client]bool), // Create the client list whenever we create a manager to avoid nullpoint exception
+		session:        make(map[string]*Session),
+		sessionChanged: make(map[string]chan struct{}),
+		sessionWaiters: make(map[string]int),
+		waiting:        make(map[string]*Client), // TODO: To be removed once matchmaking is in place
+		Users:          users,
+		players:        make(map[string]*Client),
+		Matches:        matches,
 	}
 }
 
@@ -42,12 +48,27 @@ func newID() string {
 		log.Println(err)
 		return ""
 	}
-	return hex.EncodeToString(b);
+	return hex.EncodeToString(b)
 }
 
 // Handler that upgrades from http to websocket
 func (m *Manager) ServeWS(w http.ResponseWriter, r *http.Request) {
 	log.Println("new connection attempt")
+
+	matchID := r.PathValue("matchID")
+	username := strings.TrimSpace(r.Header.Get("X-User-ID"))
+	if matchID == "" {
+		http.Error(w, "Match ID is required", http.StatusBadRequest)
+		return
+	}
+	if username == "" {
+		http.Error(w, "Authenticated user identity is required", http.StatusUnauthorized)
+		return
+	}
+	if status, message := m.waitForSession(r, matchID, username); status != 0 {
+		http.Error(w, message, status)
+		return
+	}
 
 	// upgrades the regular http request into a websocket
 	conn, err := websocketUpgrader.Upgrade(w, r, nil)
@@ -56,23 +77,156 @@ func (m *Manager) ServeWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Println("new connection successful")
-
 	client := NewClient(conn, m)
-	m.addClient(client)
+	if status, message := m.attachClient(client, matchID, username); status != 0 {
+		log.Printf("Rejecting WebSocket for match %s and user %s: %s", matchID, username, message)
+		_ = conn.WriteControl(
+			websocket.CloseMessage,
+			websocket.FormatCloseMessage(websocket.ClosePolicyViolation, message),
+			time.Now().Add(time.Second),
+		)
+		_ = conn.Close()
+		return
+	}
+
+	log.Printf("WebSocket connected: match=%s user=%s", matchID, username)
 
 	// Start client processes
 	go client.readMessages()
 	go client.writeMessages()
-	
+
 }
 
+func (m *Manager) waitForSession(r *http.Request, matchID, username string) (int, string) {
+	timer := time.NewTimer(sessionCreationWait)
+	defer timer.Stop()
 
-func (m *Manager) addClient(client *Client) {
+	var changed chan struct{}
+	waiting := false
+	for {
+		m.mu.Lock()
+		session := m.session[matchID]
+		if session != nil {
+			playerIndex := sessionPlayerIndex(session, username)
+			if playerIndex < 0 {
+				m.mu.Unlock()
+				m.releaseSessionWaiter(matchID, changed, waiting)
+				return http.StatusForbidden, "User is not a player in this match"
+			}
+			if client := session.Players[playerIndex]; client != nil && m.clients[client] {
+				m.mu.Unlock()
+				m.releaseSessionWaiter(matchID, changed, waiting)
+				return http.StatusConflict, "User is already connected to this match"
+			}
+			if client := m.players[username]; client != nil && m.clients[client] {
+				m.mu.Unlock()
+				m.releaseSessionWaiter(matchID, changed, waiting)
+				return http.StatusConflict, "User already has an active game connection"
+			}
+			m.mu.Unlock()
+			m.releaseSessionWaiter(matchID, changed, waiting)
+			return 0, ""
+		}
+
+		if changed == nil {
+			changed = m.sessionChanged[matchID]
+			if changed == nil {
+				changed = make(chan struct{})
+				m.sessionChanged[matchID] = changed
+			}
+		}
+		if !waiting {
+			m.sessionWaiters[matchID]++
+			waiting = true
+		}
+		m.mu.Unlock()
+
+		select {
+		case <-changed:
+		case <-timer.C:
+			m.releaseSessionWaiter(matchID, changed, waiting)
+			log.Printf("Timed out waiting for pending match %s", matchID)
+			return http.StatusNotFound, "Match was not created"
+		case <-r.Context().Done():
+			m.releaseSessionWaiter(matchID, changed, waiting)
+			return http.StatusRequestTimeout, "Connection request was cancelled"
+		}
+	}
+}
+
+func (m *Manager) releaseSessionWaiter(matchID string, changed chan struct{}, waiting bool) {
+	if !waiting {
+		return
+	}
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
+	m.sessionWaiters[matchID]--
+	if m.sessionWaiters[matchID] == 0 {
+		delete(m.sessionWaiters, matchID)
+		if m.session[matchID] == nil && m.sessionChanged[matchID] == changed {
+			delete(m.sessionChanged, matchID)
+		}
+	}
+}
+
+func (m *Manager) attachClient(client *Client, matchID, username string) (int, string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	session := m.session[matchID]
+	if session == nil {
+		return http.StatusNotFound, "Match was not created"
+	}
+
+	playerIndex := sessionPlayerIndex(session, username)
+	if playerIndex < 0 {
+		return http.StatusForbidden, "User is not a player in this match"
+	}
+	if existing := session.Players[playerIndex]; existing != nil && m.clients[existing] {
+		return http.StatusConflict, "User is already connected to this match"
+	}
+	if existing := m.players[username]; existing != nil && m.clients[existing] {
+		return http.StatusConflict, "User already has an active game connection"
+	}
+
+	client.username = username
+	client.session = session
+	client.playerIndex = playerIndex
 	m.clients[client] = true
+	m.players[username] = client
+	session.Players[playerIndex] = client
+
+	if session.Players[0] != nil && session.Players[1] != nil &&
+		m.clients[session.Players[0]] && m.clients[session.Players[1]] {
+		session.Started = true
+		for index, player := range session.Players {
+			m.send(player, Message{
+				Type:        "session.ready",
+				SessionID:   session.ID,
+				PlayerID:    player.id,
+				PlayerIndex: index,
+				Game:        session.Game,
+			})
+		}
+	} else {
+		m.send(client, Message{
+			Type:      "session.waiting",
+			SessionID: session.ID,
+		})
+	}
+
+	return 0, ""
+}
+
+func sessionPlayerIndex(session *Session, username string) int {
+	for index, playerID := range session.PlayerIDs {
+		if playerID == username {
+			return index
+		}
+	}
+	return -1
 }
 
 func (m *Manager) removeClient(c *Client) {
@@ -102,20 +256,22 @@ func (m *Manager) removeClient(c *Client) {
 	c.session = nil
 
 	if session != nil {
-		opponentIndex := 1 - c.playerIndex
-		opponent := session.Players[opponentIndex]
+		session.Players[c.playerIndex] = nil
 
-		delete(m.session, session.ID)
+		if session.Started {
+			opponentIndex := 1 - c.playerIndex
+			opponent := session.Players[opponentIndex]
+			delete(m.session, session.ID)
 
-		// I tilfellet en player forlater midt i spillet
-		if opponent != nil && m.clients[opponent] {
-			opponent.session = nil
-			m.send(opponent, Message{
-				Type: "session.opponent_disconnected",
-				SessionID: session.ID,
-			})
+			// I tilfellet en player forlater midt i spillet
+			if opponent != nil && m.clients[opponent] {
+				opponent.session = nil
+				m.send(opponent, Message{
+					Type:      "session.opponent_disconnected",
+					SessionID: session.ID,
+				})
+			}
 		}
-		
 	}
 	close(c.egress)
 }
@@ -129,7 +285,7 @@ func (m *Manager) send(c *Client, msg Message) {
 	}
 
 	select {
-	case c.egress <- data:	// Sender meldingen en og en om gangen
+	case c.egress <- data: // Sender meldingen en og en om gangen
 	default:
 		log.Println("client ougoing queue is full")
 	}
@@ -144,7 +300,6 @@ func (m *Manager) handleMessage(c *Client, data []byte) {
 	}
 
 	switch msg.Type {
-	// TODO: Muligens slett session.join siden den skal overtas av matchmaker
 	case "session.join":
 		if msg.Game == "" {
 			return
@@ -166,28 +321,28 @@ func (m *Manager) handleMessage(c *Client, data []byte) {
 }
 
 func (m *Manager) registerPlayer(c *Client, username string) bool {
-    m.mu.Lock()
-    defer m.mu.Unlock()
+	m.mu.Lock()
+	defer m.mu.Unlock()
 
-    if !m.clients[c] || username == "" {
-        return false
-    }
+	if !m.clients[c] || username == "" {
+		return false
+	}
 
-    // Reject duplicate active usernames.
-    if existing := m.players[username]; existing != nil &&
-        existing != c && m.clients[existing] {
-        return false
-    }
+	// Reject duplicate active usernames.
+	if existing := m.players[username]; existing != nil &&
+		existing != c && m.clients[existing] {
+		return false
+	}
 
-    // Don't let one connection register multiple usernames.
-    if c.username != "" && c.username != username {
-        return false
-    }
+	// Don't let one connection register multiple usernames.
+	if c.username != "" && c.username != username {
+		return false
+	}
 
-    c.username = username
-    m.players[username] = c
+	c.username = username
+	m.players[username] = c
 
-    return true
+	return true
 }
 
 func (m *Manager) joinSession(c *Client, game string) {
@@ -196,7 +351,7 @@ func (m *Manager) joinSession(c *Client, game string) {
 
 	if !m.clients[c] || c.session != nil {
 		return
-	} 
+	}
 
 	// Brukeren venter for en annen bruker før spillet skal starte
 	opponent := m.waiting[game]
@@ -212,17 +367,19 @@ func (m *Manager) joinSession(c *Client, game string) {
 	delete(m.waiting, game)
 
 	// Starter en session med de to spillere
-	session := &Session {
-		ID: newID(),
-		Game: game,
-		Players: [2]*Client{opponent, c},
+	session := &Session{
+		ID:        newID(),
+		Game:      game,
+		Players:   [2]*Client{opponent, c},
+		PlayerIDs: [2]string{opponent.username, c.username},
+		Started:   true,
 	}
 
 	// Setter session slik at vi kan tracke session og meldingene
-	m.session[session.ID] = session 	// Registrer session
-	
+	m.session[session.ID] = session // Registrer session
+
 	// Oppdater begge clientene til å ha samme session
-	opponent.session = session		
+	opponent.session = session
 	opponent.playerIndex = 0
 	c.session = session
 	c.playerIndex = 1
@@ -231,11 +388,11 @@ func (m *Manager) joinSession(c *Client, game string) {
 	for index, player := range session.Players {
 		log.Printf("Sending session.ready: client=%s index = %d session = %s", player.id, index, session.ID)
 		m.send(player, Message{
-			Type: "session.ready",
-			SessionID: session.ID,
-			PlayerID: player.id,
+			Type:        "session.ready",
+			SessionID:   session.ID,
+			PlayerID:    player.id,
 			PlayerIndex: index,
-			Game: game,
+			Game:        game,
 		})
 	}
 }
@@ -245,7 +402,7 @@ func (m *Manager) relay(c *Client, msg Message) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	session := c.session 
+	session := c.session
 	if !m.clients[c] || session == nil {
 		log.Println("ERROR SESSION")
 		return
@@ -261,11 +418,10 @@ func (m *Manager) relay(c *Client, msg Message) {
 	}
 
 	m.send(opponent, Message{
-		Type: msg.Type,
-		SessionID: session.ID,
-		PlayerID: c.id,
+		Type:        msg.Type,
+		SessionID:   session.ID,
+		PlayerID:    c.id,
 		PlayerIndex: c.playerIndex,
-		Payload: msg.Payload,
+		Payload:     msg.Payload,
 	})
 }
-

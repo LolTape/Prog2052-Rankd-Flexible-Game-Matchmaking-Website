@@ -1,5 +1,4 @@
-import {connect, sendMessage, onMessage, registerPlayer} from "./websocket.js"
-import {connect, sendMessage, onMessage, registerPlayer} from "./websocket.js"
+import { connect, sendMessage, onMessage } from "./websocket.js";
  
 const cells = document.querySelectorAll(".game-board button");
 const gameStatus = document.getElementById("game-status");
@@ -9,7 +8,9 @@ const themeToggle = document.getElementById("theme-toggle");
 let myMark = null;
 let currentPlayer = "X";
 let gameOver = false;
-let sessionId = null;
+const params = new URLSearchParams(window.location.search);
+const sessionId = params.get("sessionId");
+const game = params.get("game");
 
 const wins = [
 		[0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
@@ -88,12 +89,21 @@ themeToggle.addEventListener("click", () => {
 
 
 onMessage(message => {
+    if (message.type === "session.waiting") {
+        gameStatus.textContent = "Waiting for your opponent to connect...";
+    }
+
     if (message.type === "session.ready") {
-        sessionId = message.sessionId;
-        if (game === "tictactoe") {
-            window.location.href = "../tic-tac-toe/index.html";
-            startGame();
+        if (message.sessionId !== sessionId) {
+            console.error("Received session.ready for an unexpected session");
+            return;
         }
+
+        if (message.game && message.game.toLowerCase() !== "tictactoe") {
+            console.error("Received session.ready for an unexpected game:", message.game);
+            return;
+        }
+
         myMark = message.playerIndex === 0 ? "X" : "O";
         currentPlayer = "X";
 
@@ -121,6 +131,14 @@ onMessage(message => {
 
 async function startGame() {
     try {
+        if (!sessionId) {
+            throw new Error("The game URL is missing the sessionId query parameter");
+        }
+
+        if (game && game.toLowerCase() !== "tictactoe") {
+            throw new Error(`Unexpected game in URL: ${game}`);
+        }
+
         const response = await fetch("/api/me", {
             method: "GET",
             credentials: "same-origin"
@@ -142,26 +160,18 @@ async function startGame() {
         }
 
 
-        let path = `play/${sessionId}`;
-
+        const path = `play/${encodeURIComponent(sessionId)}`;
         await connect(path);
-        await registerPlayer(profile.username);
 
-        gameStatus.textContent = "Waiting for the matchmaker...";
-        console.log("Player registered: ", profile.username);
-        // sendMessage({
-        //     type: "session.join",
-        //     game: "tictactoe"
-            
-        // });
-
-        // console.log("Requested a match");
+        gameStatus.textContent = "Connected. Waiting for your opponent...";
+        console.log("Connected to match as:", profile.username);
     }
-    catch( error) {
+    catch(error) {
         console.error("Connection failed: ", error);
     }
 }
 
+startGame();
 
 function makeMove(index, mark) {
     if (gameOver || cells[index].textContent !== "") {
@@ -199,18 +209,6 @@ function makeMove(index, mark) {
 }
 
 function sendMatchResult(winner) {
-	try {
-        sendMessage({
-            type: "game.message",
-            payload: {
-                action: "match_result",
-                winner: winner
-            }
-        });
-    } catch (error) {
-        console.error("Could not send match result:", error);
-
-    }
 	try {
         sendMessage({
             type: "game.message",
