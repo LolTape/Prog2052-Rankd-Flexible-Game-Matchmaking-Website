@@ -392,6 +392,7 @@ func (m *Manager) joinSession(c *Client, game string) {
 			SessionID:   session.ID,
 			PlayerID:    player.id,
 			PlayerIndex: index,
+			Opponent:    session.Players[1-index].id,
 			Game:        game,
 		})
 	}

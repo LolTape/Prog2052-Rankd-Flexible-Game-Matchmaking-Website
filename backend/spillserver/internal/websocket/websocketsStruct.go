@@ -43,6 +43,7 @@ type Message struct {
 	SessionID   string          `json:"sessionId,omitempty"`
 	PlayerID    string          `json:"playerId,omitempty"`
 	PlayerIndex int             `json:"playerIndex"`
+	Opponent    string          `json:"opponent"`
 	Game        string          `json:"game,omitempty"`
 	Payload     json.RawMessage `json:"payload,omitempty"`
 }

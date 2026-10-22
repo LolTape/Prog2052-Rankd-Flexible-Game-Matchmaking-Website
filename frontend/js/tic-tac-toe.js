@@ -8,6 +8,8 @@ const themeToggle = document.getElementById("theme-toggle");
 let myMark = null;
 let currentPlayer = "X";
 let gameOver = false;
+let mePlayer;
+let opponent;
 const params = new URLSearchParams(window.location.search);
 const sessionId = params.get("sessionId");
 const game = params.get("game");
@@ -113,6 +115,9 @@ onMessage(message => {
             myMark
         });
 
+        mePlayer = message.playerId;
+        opponent = message.opponent;
+
         gameStatus.textContent = `You are ${myMark}`;
     }
 
@@ -159,7 +164,6 @@ async function startGame() {
             throw new Error("Username is missing from user profile");
         }
 
-
         const path = `play/${encodeURIComponent(sessionId)}`;
         await connect(path);
 
@@ -188,7 +192,7 @@ function makeMove(index, mark) {
 	gameStatus.textContent = `Player ${winner} wins`;
 	gameOver = true;
 
-	sendMatchResult(winner === "X" ? "player1" : "player2");
+	sendMatchResult(winner === "X" ? "player1" : "player2", myMark === "X" ? mePlayer : opponent, myMark !== "X" ? mePlayer : opponent);
 	return;
     }
 
@@ -208,13 +212,15 @@ function makeMove(index, mark) {
     }
 }
 
-function sendMatchResult(winner) {
+function sendMatchResult(winner, p1, p2) {
 	try {
         sendMessage({
-            type: "game.message",
+            type: "match_result",
             payload: {
-                action: "match_result",
-                winner: winner
+                type: "tictactoe",
+                winner: winner,
+                player1: p1,
+                player2: p2
             }
         });
     } catch (error) {
