@@ -1,5 +1,5 @@
 import { connect, sendMessage, onMessage } from "./websocket.js";
- 
+
 const cells = document.querySelectorAll(".game-board button");
 const gameStatus = document.getElementById("game-status");
 const rematchButton = document.getElementById("rematch-button");
@@ -15,9 +15,9 @@ const sessionId = params.get("sessionId");
 const game = params.get("game");
 
 const wins = [
-		[0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
-		[0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
-		[0, 4, 8], [2, 4, 6]            // diagonals
+    [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+    [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
+    [0, 4, 8], [2, 4, 6]            // diagonals
 ];
 
 function checkWins(cells) {
@@ -26,8 +26,8 @@ function checkWins(cells) {
         let cell2 = cells[wins[i][1]];
         let cell3 = cells[wins[i][2]];
 
-        if (cell1.textContent != "" && 
-            cell1.textContent === cell2.textContent && 
+        if (cell1.textContent != "" &&
+            cell1.textContent === cell2.textContent &&
             cell2.textContent === cell3.textContent) {
             return cell1.textContent;
         }
@@ -45,8 +45,6 @@ cells.forEach((cell, index) => {
             return;
         }
 
-        makeMove(index, myMark);
-
         sendMessage({
             type: "game.message",
             payload: {
@@ -55,6 +53,8 @@ cells.forEach((cell, index) => {
                 mark: myMark
             }
         });
+
+        makeMove(index, myMark, true);
     });
 });
 
@@ -128,7 +128,7 @@ onMessage(message => {
         const move = message.payload;
 
         if (move.action === "move") {
-            makeMove(move.cell, move.mark);
+            makeMove(move.cell, move.mark, false);
         }
     }
 
@@ -180,7 +180,8 @@ async function startGame() {
 
 startGame();
 
-function makeMove(index, mark) {
+// Reporter er brukeren som gjør trekket, dette vil si at kun vinneren vil sende in en beskjed om at han har vunnet (sendMatchResult).
+function makeMove(index, mark, reporter = false) {
     if (gameOver || cells[index].textContent !== "") {
         return;
     }
@@ -192,18 +193,18 @@ function makeMove(index, mark) {
     const winner = checkWins(cells);
 
     if (winner !== "") {
-	    gameStatus.textContent = `Player ${winner} wins`;
-	    gameOver = true;
+        gameStatus.textContent = `Player ${winner} wins`;
+        gameOver = true;
 
-	    sendMatchResult(winner === "X" ? "player1" : "player2", myMark === "X" ? mePlayer : opponent, myMark !== "X" ? mePlayer : opponent);
-	    return;
+        if (reporter) sendMatchResult(winner === "X" ? "player1" : "player2", myMark === "X" ? mePlayer : opponent, myMark !== "X" ? mePlayer : opponent);
+        return;
     }
 
     if (checkDraw()) {
         gameStatus.textContent = "It's a draw!";
         gameOver = true;
 
-        sendMatchResult("draw", myMark === "X" ? mePlayer : opponent, myMark !== "X" ? mePlayer : opponent);
+        if (reporter) sendMatchResult("draw", myMark === "X" ? mePlayer : opponent, myMark !== "X" ? mePlayer : opponent);
         return;
     }
 
@@ -216,7 +217,7 @@ function makeMove(index, mark) {
 }
 
 function sendMatchResult(winner, p1, p2) {
-	try {
+    try {
         sendMessage({
             type: "match_result",
             payload: {
