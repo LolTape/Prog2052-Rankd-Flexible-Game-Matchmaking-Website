@@ -198,23 +198,14 @@ func (h *Handler) RemoveFromQueue(w http.ResponseWriter, r *http.Request, player
 	queueMutex.Lock()
 	defer queueMutex.Unlock()
 
-	for i, entry := range playerQueue {
-		if entry.PlayerID == playerID {
-			playerQueue = append(playerQueue[:i], playerQueue[i+1:]...)
-
-			_ = json.NewEncoder(w).Encode(map[string]string{
-				"status":    "removed",
-				"player_id": playerID,
-			})
-
-			return
-		}
+	removed := RemovePlayerFromQueue(playerID)
+	if removed {
+		_ = json.NewEncoder(w).Encode(map[string]string{
+			"status":    "removed",
+			"player_id": playerID,
+		})
+		return
 	}
-
-	_ = json.NewEncoder(w).Encode(map[string]string{
-		"status":    "not_found",
-		"player_id": playerID,
-	})
 	log.Printf("Player %q not found in queue", playerID)
 }
 
@@ -256,4 +247,21 @@ func (h *Handler) JoinQueuePlayer(
 
 	log.Printf("Player %q joined queue with ELO %d", playerID, elo)
 	return nil
+}
+
+func RemovePlayerFromQueue(playerID string) bool {
+	queueMutex.Lock()
+	defer queueMutex.Unlock()
+
+	for i, entry := range playerQueue {
+		if entry.PlayerID == playerID {
+			playerQueue = append(
+				playerQueue[:i],
+				playerQueue[i+1:]...,
+			)
+			return true
+		}
+	}
+
+	return false
 }

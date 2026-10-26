@@ -108,6 +108,14 @@ func (m *Manager) addClient(c *Client) {
 }
 
 func (m *Manager) removeClient(c *Client) {
+	// Remove the player from the matchmaking queue first.
+	if queue.RemovePlayerFromQueue(c.playerID) {
+		log.Printf(
+			"Player %q removed from matchmaking queue after disconnect",
+			c.playerID,
+		)
+	}
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -116,7 +124,6 @@ func (m *Manager) removeClient(c *Client) {
 	}
 
 	log.Println("Removing client:", c.id)
-
 	delete(m.clients, c)
 
 	for game, waitingClient := range m.waiting {
@@ -143,10 +150,6 @@ func (m *Manager) removeClient(c *Client) {
 			})
 		}
 	}
-
-	// The client write loop should also be able to terminate
-	// when the connection closes. Coordinate channel closure
-	// with your Client implementation to avoid double-closing.
 }
 
 func (m *Manager) send(c *Client, msg Message) {
