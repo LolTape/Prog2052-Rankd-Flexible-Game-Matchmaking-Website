@@ -20,8 +20,6 @@ import (
 var websocketUpgrader = websocket.Upgrader{
 	ReadBufferSize:  1024,
 	WriteBufferSize: 1024,
-	// Configure CheckOrigin appropriately for your frontend.
-	// Do not leave unrestricted origins in production.
 	CheckOrigin: func(r *http.Request) bool {
 		return true
 	},
@@ -45,7 +43,6 @@ func newID() string {
 	return hex.EncodeToString(b)
 }
 
-// ServeWS upgrades an HTTP connection and registers the client.
 func (m *Manager) ServeWS(
 	w http.ResponseWriter,
 	r *http.Request,
@@ -55,7 +52,6 @@ func (m *Manager) ServeWS(
 	log.Println("New WebSocket connection attempt")
 
 	playerID := r.URL.Query().Get("player_id")
-
 	if playerID == "" {
 		http.Error(w, "player_id is required", http.StatusBadRequest)
 		return
@@ -78,24 +74,22 @@ func (m *Manager) ServeWS(
 		game,
 	)
 
-	// Immediately join the matchmaking queue.
 	if err := queueHandler.JoinQueuePlayer(r.Context(), playerID); err != nil {
 		log.Printf("Failed to add player %s to queue: %v", playerID, err)
-		conn.WriteMessage(
+		_ = conn.WriteMessage(
 			websocket.CloseMessage,
 			websocket.FormatCloseMessage(
 				websocket.ClosePolicyViolation,
 				"Failed to join matchmaking queue",
 			),
 		)
-		conn.Close()
+		_ = conn.Close()
 		m.removeClient(client)
 		return
 	}
 
 	log.Printf("Player %s successfully joined the queue", playerID)
 
-	// Start WebSocket read/write loops.
 	go client.writeMessages()
 	go client.readMessages()
 }
@@ -108,7 +102,19 @@ func (m *Manager) addClient(c *Client) {
 }
 
 func (m *Manager) removeClient(c *Client) {
-	// Remove the player from the matchmaking queue first.
+	m.mu.Lock()
+
+	if !m.clients[c] {
+		m.mu.Unlock()
+		return
+	}
+
+	log.Println("Removing client:", c.id)
+	delete(m.clients, c)
+
+	m.mu.Unlock()
+
+	// Remove the player from the matchmaking queue without holding m.mu.
 	if queue.RemovePlayerFromQueue(c.playerID) {
 		log.Printf(
 			"Player %q removed from matchmaking queue after disconnect",
@@ -118,13 +124,6 @@ func (m *Manager) removeClient(c *Client) {
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
-
-	if !m.clients[c] {
-		return
-	}
-
-	log.Println("Removing client:", c.id)
-	delete(m.clients, c)
 
 	for game, waitingClient := range m.waiting {
 		if waitingClient == c {
@@ -253,7 +252,6 @@ func (m *Manager) CreateMatchedSession(
 	playerB.session = session
 	playerB.playerIndex = 1
 
-	// Queue session-ready messages for both clients.
 	m.send(playerA, Message{
 		Type:        "session.ready",
 		SessionID:   session.ID,
@@ -283,7 +281,6 @@ func (m *Manager) CreateMatchedSession(
 	playerA.closeAfterSend = true
 	playerB.closeAfterSend = true
 
-	// Notify the game server asynchronously.
 	go func() {
 		payload := CreateMatchRequest{
 			ID:   sessionID,
@@ -426,7 +423,7 @@ func (m *Manager) joinSession(c *Client, game string) {
 		m.send(player, Message{
 			Type:        "session.ready",
 			SessionID:   session.ID,
-			PlayerID:    player.id,
+			PlayerID:    player.playerID,
 			PlayerIndex: index,
 			Game:        game,
 		})
