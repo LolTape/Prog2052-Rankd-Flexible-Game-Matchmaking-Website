@@ -45,8 +45,6 @@ cells.forEach((cell, index) => {
             return;
         }
 
-        makeMove(index, myMark);
-
         sendMessage({
             type: "game.message",
             payload: {
@@ -55,6 +53,8 @@ cells.forEach((cell, index) => {
                 mark: myMark
             }
         });
+
+        makeMove(index, myMark, true);
     });
 });
 
@@ -128,7 +128,7 @@ onMessage(message => {
         const move = message.payload;
 
         if (move.action === "move") {
-            makeMove(move.cell, move.mark);
+            makeMove(move.cell, move.mark, false);
         }
     }
 
@@ -180,7 +180,7 @@ async function startGame() {
 
 startGame();
 
-function makeMove(index, mark) {
+function makeMove(index, mark, reporter = false) {
     if (gameOver || cells[index].textContent !== "") {
         return;
     }
@@ -195,7 +195,7 @@ function makeMove(index, mark) {
 	    gameStatus.textContent = `Player ${winner} wins`;
 	    gameOver = true;
 
-	    sendMatchResult(winner === "X" ? "player1" : "player2", myMark === "X" ? mePlayer : opponent, myMark !== "X" ? mePlayer : opponent);
+	    if (reporter) sendMatchResult(winner === "X" ? "player1" : "player2", myMark === "X" ? mePlayer : opponent, myMark !== "X" ? mePlayer : opponent);
 	    return;
     }
 
@@ -203,7 +203,7 @@ function makeMove(index, mark) {
         gameStatus.textContent = "It's a draw!";
         gameOver = true;
 
-        sendMatchResult("draw", myMark === "X" ? mePlayer : opponent, myMark !== "X" ? mePlayer : opponent);
+        if (reporter) sendMatchResult("draw", myMark === "X" ? mePlayer : opponent, myMark !== "X" ? mePlayer : opponent);
         return;
     }
 
