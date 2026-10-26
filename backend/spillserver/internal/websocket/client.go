@@ -1,20 +1,22 @@
-package internal
+package websocket
 
 import (
-	"log"
-	"github.com/gorilla/websocket"
-	"encoding/json"
 	"context"
+	"encoding/json"
+	"log"
+	"spillserver/internal/elo"
+
+	"github.com/gorilla/websocket"
 )
 
 type ClientList map[*Client]bool
 
 func NewClient(conn *websocket.Conn, manager *Manager) *Client {
 	return &Client{
-		id: newID(),
+		id:         newID(),
 		connection: conn,
-		manager: manager,
-		egress: make(chan []byte, 32),
+		manager:    manager,
+		egress:     make(chan []byte, 32),
 	}
 }
 
@@ -38,59 +40,73 @@ func (c *Client) readMessages() {
 			continue
 		}
 
-
 		switch msg.Type {
-			case "match_result":
-				c.handleMatchResult(msg.Payload)
-			default:
-				c.manager.handleMessage(c, payload)
-				log.Println(messageType)
-				log.Println(string(payload))
+		case "match_result":
+			c.handleMatchResult(msg.Payload)
+		default:
+			c.manager.handleMessage(c, payload)
+			log.Println(messageType)
+			log.Println(string(payload))
 		}
 	}
 }
 
-// When messages are sent, we write them to egress channel, and 
+// When messages are sent, we write them to egress channel, and
 // these messages are one by one sent to websockets in order to avoid race conditions.
-func (c* Client) writeMessages() {
+func (c *Client) writeMessages() {
 	defer c.cleanup()
 
 	for payload := range c.egress {
-		if err := c.connection.WriteMessage(websocket.TextMessage, payload);
-		err != nil {
+		if err := c.connection.WriteMessage(websocket.TextMessage, payload); err != nil {
 			log.Println("Error writing message: ", err)
 			return
 		}
 	}
 }
 
-
 func (c *Client) handleMatchResult(payload json.RawMessage) {
-	var result MatchResult
+	// Prevents race condition to the database and makes it so only the winner can report
+	c.manager.mu.Lock()
+	if c.session == nil || c.session.Finished {
+		c.manager.mu.Unlock()
+		return
+	}
+	c.session.Finished = true
+	c.manager.mu.Unlock()
+
+	var result elo.MatchResult
 
 	if err := json.Unmarshal(payload, &result); err != nil {
 		log.Println("invalid match result:", err)
 		return
 	}
 
-	gameType := GameType(result.Type)
+	log.Println(result)
 
-	if gameType != GameTicTacToe && gameType != GameBattleship {
+	gameType := elo.GameType(result.Type)
+
+	if gameType != elo.GameTicTacToe && gameType != elo.GameBattleship {
 		log.Println("unknown game type:", result.Type)
 		return
 	}
 
-	updater := &EloUpdater{
+	updater := &elo.EloUpdater{
 		Users: c.manager.Users,
 	}
 
 	if err := updater.UpdateMatch(context.Background(), result); err != nil {
 		log.Println("Elo update failed:", err)
 	}
+
+	// Mark the match finished in matchlogg
+	if err := c.manager.finishMatch(context.Background(), c.session.ID, result.Winner); err != nil {
+		log.Println("could not mark match finished:", err)
+	}
+
+	// Remove the match and both players from the server
+	c.manager.closeSession(c.session, result.Winner)
+
 }
-
-
-
 
 // Kobler av clienten og sletter det fra manageren
 func (c *Client) cleanup() {

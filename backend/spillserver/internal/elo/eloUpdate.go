@@ -1,4 +1,4 @@
-package internal
+package elo
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 type GameType string
 
 const (
-	GameTicTacToe  GameType = "ticTacToe"
+	GameTicTacToe  GameType = "tictactoe"
 	GameBattleship GameType = "battleship"
 )
 
@@ -97,6 +97,13 @@ func (u *EloUpdater) UpdateMatch(ctx context.Context, result MatchResult) error 
 		1.0-actual1,
 	)
 
+	log.Printf(
+		"%s: %s %d -> %d, %s %d -> %d",
+		gameType,
+		user1.Username, elo1.Elo, newElo1,
+		user2.Username, elo2.Elo, newElo2,
+	)
+
 	elo1.Elo = newElo1
 	elo1.GamesPlayed = newGames1
 
@@ -110,13 +117,6 @@ func (u *EloUpdater) UpdateMatch(ctx context.Context, result MatchResult) error 
 	if err := u.saveUser(ctx, user2); err != nil {
 		return err
 	}
-
-	log.Printf(
-		"%s: %s %d -> %d, %s %d -> %d",
-		gameType,
-		user1.Username, elo1.Elo-newElo1, newElo1,
-		user2.Username, elo2.Elo-newElo2, newElo2,
-	)
 
 	return nil
 }
