@@ -32,7 +32,7 @@ logoutButton.addEventListener("click", async () => {
         method: "POST"
     });
 
-    window.location.href = "/api/login"
+    window.location.href = "/login/"
 });
 
 async function loadProfile() {
