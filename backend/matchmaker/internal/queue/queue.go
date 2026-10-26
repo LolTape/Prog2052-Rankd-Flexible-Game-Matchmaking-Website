@@ -165,7 +165,7 @@ func allowedDifference(entry model.QueueEntry, now time.Time) float64 {
 
 // matchAndNotify finds a match and asks the WebSocket manager
 // to create a session and notify both players.
-func (h *Handler) matchAndNotify() {
+func (h *Handler) matchAndNotify(game string) {
 	if h.Notifier == nil {
 		log.Println("No WebSocket match notifier configured")
 		return
@@ -179,7 +179,7 @@ func (h *Handler) matchAndNotify() {
 	ok := h.Notifier.CreateMatchedSession(
 		match[0],
 		match[1],
-		"Tic-Tac-Toe",
+		game,
 	)
 
 	if !ok {
@@ -223,7 +223,7 @@ func (h *Handler) StartMatchmakingWorker() {
 	defer ticker.Stop()
 
 	for range ticker.C {
-		h.matchAndNotify()
+		h.matchAndNotify("tictactoe")
 	}
 }
 
