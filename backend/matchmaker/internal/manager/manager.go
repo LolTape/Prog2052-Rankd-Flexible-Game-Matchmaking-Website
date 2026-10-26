@@ -191,50 +191,27 @@ func (m *Manager) CreateMatchedSession(
 	}
 
 	if playerA == nil || playerB == nil {
-		log.Printf(
-			"Cannot create session: player not connected (A=%s, B=%s, playerAFound=%t, playerBFound=%t)",
-			playerAID,
-			playerBID,
-			playerA != nil,
-			playerB != nil,
-		)
 		m.mu.Unlock()
+		log.Printf("Cannot create session: player not connected")
 		return false
 	}
 
 	if playerA == playerB {
-		log.Printf(
-			"Cannot create session: both player IDs resolve to the same client (%s)",
-			playerAID,
-		)
 		m.mu.Unlock()
+		log.Printf("Cannot create session: both IDs resolve to the same client")
 		return false
 	}
 
-	if playerA.session != nil {
-		log.Printf(
-			"Cannot create session: player %s already has session %s",
-			playerAID,
-			playerA.session.ID,
-		)
+	if playerA.session != nil || playerB.session != nil {
 		m.mu.Unlock()
-		return false
-	}
-
-	if playerB.session != nil {
-		log.Printf(
-			"Cannot create session: player %s already has session %s",
-			playerBID,
-			playerB.session.ID,
-		)
-		m.mu.Unlock()
+		log.Printf("Cannot create session: a player already has a session")
 		return false
 	}
 
 	sessionID := newID()
 	if sessionID == "" {
-		log.Println("Cannot create session: failed to generate session ID")
 		m.mu.Unlock()
+		log.Println("Cannot create session: failed to generate session ID")
 		return false
 	}
 
@@ -268,18 +245,9 @@ func (m *Manager) CreateMatchedSession(
 		Game:        game,
 	})
 
+	// Do not close the clients yet.
+	// Keep the players connected while waiting for Spillserver.
 	m.mu.Unlock()
-
-	log.Printf(
-		"Session %s created successfully for %s and %s (game: %s)",
-		sessionID,
-		playerAID,
-		playerBID,
-		game,
-	)
-
-	playerA.closeAfterSend = true
-	playerB.closeAfterSend = true
 
 	go func() {
 		payload := CreateMatchRequest{
@@ -298,8 +266,6 @@ func (m *Manager) CreateMatchedSession(
 		}
 
 		url := os.Getenv(consts.SpillserverURL)
-		log.Printf("Spillserver URL: %q", url)
-
 		if url == "" {
 			log.Printf(
 				"Cannot notify game server: environment variable %q is empty",
@@ -332,18 +298,10 @@ func (m *Manager) CreateMatchedSession(
 		defer resp.Body.Close()
 
 		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-			responseBody, readErr := io.ReadAll(resp.Body)
-			if readErr != nil {
-				log.Printf(
-					"Game server returned status %s; failed to read response: %v",
-					resp.Status,
-					readErr,
-				)
-				return
-			}
-
+			responseBody, _ := io.ReadAll(resp.Body)
 			log.Printf(
-				"Game server returned status %s: %s",
+				"Game server rejected session %s: status=%s body=%s",
+				sessionID,
 				resp.Status,
 				string(responseBody),
 			)
@@ -351,10 +309,48 @@ func (m *Manager) CreateMatchedSession(
 		}
 
 		log.Printf(
-			"Game server notified successfully for session %s",
+			"Spillserver confirmed session %s (status=%s)",
+			sessionID,
+			resp.Status,
+		)
+
+		// Spillserver confirmed. Now finalize the match.
+		m.mu.Lock()
+		defer m.mu.Unlock()
+
+		// Ensure these clients still belong to this session.
+		if m.session[sessionID] != session ||
+			playerA.session != session ||
+			playerB.session != session {
+			log.Printf(
+				"Session %s changed before confirmation could be applied",
+				sessionID,
+			)
+			return
+		}
+
+		removedA := queue.RemovePlayerFromQueue(playerAID)
+		removedB := queue.RemovePlayerFromQueue(playerBID)
+
+		log.Printf(
+			"Queue removal after Spillserver confirmation: %s=%t, %s=%t",
+			playerAID, removedA,
+			playerBID, removedB,
+		)
+
+		playerA.closeAfterSend = true
+		playerB.closeAfterSend = true
+
+		log.Printf(
+			"Session %s confirmed; clients marked for closure",
 			sessionID,
 		)
 	}()
+
+	log.Printf(
+		"Session %s created; awaiting Spillserver confirmation",
+		sessionID,
+	)
 
 	return true
 }

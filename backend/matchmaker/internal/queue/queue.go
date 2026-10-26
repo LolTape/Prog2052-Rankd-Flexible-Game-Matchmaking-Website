@@ -127,15 +127,6 @@ func (h *Handler) GetMatch() []string {
 					playerQueue[j].PlayerID,
 				}
 
-				playerQueue = append(
-					playerQueue[:j],
-					playerQueue[j+1:]...,
-				)
-				playerQueue = append(
-					playerQueue[:i],
-					playerQueue[i+1:]...,
-				)
-
 				return match
 			}
 		}
