@@ -180,6 +180,7 @@ async function startGame() {
 
 startGame();
 
+// Reporter er brukeren som gjør trekket, dette vil si at kun vinneren vil sende in en beskjed om at han har vunnet (sendMatchResult).
 function makeMove(index, mark, reporter = false) {
     if (gameOver || cells[index].textContent !== "") {
         return;
