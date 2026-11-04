@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -57,12 +58,20 @@ func (m *Manager) CreateMatch(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	spillserverIP := os.Getenv("SPILLSERVER_IP")
+
+	if spillserverIP == "" {
+		http.Error(w, "SPILLSERVER_IP is not configured or configured wrongly",
+			http.StatusInternalServerError)
+		return
+	}
+
 	doc := MatchDocument{
 		ID:      req.ID,
 		Game:    req.Game,
 		Players: req.Players,
 		Status:  "active",
-		Server:  "192.168.0.10",
+		Server:  spillserverIP,
 	}
 	if _, err := m.Matches.Put(r.Context(), req.ID, doc); err != nil {
 		log.Printf("Failed to save match %s: %v", req.ID, err)
