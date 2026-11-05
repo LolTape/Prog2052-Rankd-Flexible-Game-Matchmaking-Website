@@ -31,4 +31,6 @@ type Session struct {
 
 type Profile struct {
 	Username string `json:"username"`
+	Elo      map[string]GameElo `json:"elo"`
+
 }
