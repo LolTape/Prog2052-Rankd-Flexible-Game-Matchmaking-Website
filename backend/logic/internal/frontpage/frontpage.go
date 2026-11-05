@@ -2,8 +2,8 @@ package frontpage
 
 import (
 	"log"
-	"main/logic/internal/auth"
-	"main/logic/internal/consts"
+	"logic/internal/auth"
+	"logic/internal/consts"
 	"net/http"
 
 	"github.com/go-kivik/kivik/v4"

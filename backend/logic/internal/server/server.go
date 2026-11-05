@@ -3,10 +3,10 @@ package server
 import (
 	"context"
 	"log"
-	"main/couchdb"
-	"main/logic/internal/auth"
-	"main/logic/internal/consts"
-	"main/logic/internal/frontpage"
+	"logic/couchdb"
+	"logic/internal/auth"
+	"logic/internal/consts"
+	"logic/internal/frontpage"
 	"net/http"
 
 	"github.com/joho/godotenv"

@@ -2,8 +2,8 @@ package main
 
 import (
 	"log"
-	"main/logic/internal/consts"
-	"main/logic/internal/server"
+	"logic/internal/consts"
+	"logic/internal/server"
 	"os"
 	"time"
 )
