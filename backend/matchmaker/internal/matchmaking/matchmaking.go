@@ -1,8 +1,8 @@
 package matchmaking
 
 import (
-	"main/matchmaker/internal/ELO"
-	"main/matchmaker/internal/model"
+	"matchmaker/internal/ELO"
+	"matchmaker/internal/model"
 )
 
 func CheckMatch(QueueEntry1, QueueEntry2 model.QueueEntry, acceptableDifference float64) bool {

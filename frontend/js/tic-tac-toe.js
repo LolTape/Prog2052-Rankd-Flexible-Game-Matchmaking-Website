@@ -132,6 +132,13 @@ onMessage(message => {
         }
     }
 
+    if (message.type === "game_over") {
+        gameOver = true;
+        if (!/wins|draw/.test(gameStatus.textContent)) {
+            gameStatus.textContent = "Game over";
+        }
+    }
+
     if (message.type === "session.opponent_disconnected") {
         gameStatus.textContent = "Your opponent disconnected";
     }

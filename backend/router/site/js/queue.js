@@ -52,10 +52,6 @@ export async function searchForMatch(game) {
 
         const path = `queue/${encodeURIComponent(game)}?player_id=${encodeURIComponent(profile.username.trim())}`;
         await connect(path);
-        sendMessage({
-            type: "session.join",
-            game
-        });
     } catch (error) {
         unsubscribe();
         console.error("Could not join the match queue:", error);

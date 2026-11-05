@@ -2,8 +2,8 @@ package handler
 
 import (
 	"encoding/json"
-	"main/matchmaker/internal/consts"
-	"main/matchmaker/internal/queue"
+	"matchmaker/internal/consts"
+	"matchmaker/internal/queue"
 	"net/http"
 )
 

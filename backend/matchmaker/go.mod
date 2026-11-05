@@ -1,9 +1,10 @@
-module backend/couchdb
+module matchmaker
 
 go 1.26.4
 
 require (
 	github.com/go-kivik/kivik/v4 v4.5.2
+	github.com/gorilla/websocket v1.5.3
 	github.com/joho/godotenv v1.5.1
 )
 
