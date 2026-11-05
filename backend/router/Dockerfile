@@ -5,12 +5,12 @@ FROM golang:1.25 AS builder
 WORKDIR /app
 
 # Copy dependency files first to leverage Docker layer caching
-COPY go.mod go.sum* ./
+COPY backend/router/go.mod backend/router/go.sum* ./
 # Download all Go module dependencies
 RUN go mod download
 
 # Copy the rest of the source code into the container
-COPY . .
+COPY backend/router/ .
 # Build a linked Linux binary named "server"
 RUN CGO_ENABLED=0 GOOS=linux go build -o server ./cmd
 
@@ -27,15 +27,16 @@ WORKDIR /app
 COPY --from=builder /app/server .
 
 # Copy the site pages
-COPY site ./site
+COPY frontend ./site
 
 # Run the server binary
 CMD ["./server"]
 
-
+# Må bygges og kjøres fra repo root
 # Build the image:
 # docker build -t router .
 # Run the image:
 # docker run -d --name router --env-file .env -p 8080:8080 --restart unless-stopped router
 # See logg:
 # docker logs -f router
+
