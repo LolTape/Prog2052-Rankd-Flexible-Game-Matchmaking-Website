@@ -1,5 +1,4 @@
 import { setupNavigation } from "./navigation.js";
-import "./games.js";
 
 const links = document.querySelectorAll("#page-top nav a");
 const profile = document.querySelector(".profile");
@@ -33,7 +32,7 @@ logoutButton.addEventListener("click", async () => {
         method: "POST"
     });
 
-    window.location.href = "http://localhost:8080/api/login"
+    window.location.href = "/login/"
 });
 
 async function loadProfile() {
