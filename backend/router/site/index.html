@@ -37,7 +37,7 @@
   <div class="page-layout">
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-scroll">
-        <div class="game" data-game="tictactoe">
+        <div class="game" data-game="ticTacToe">
           <span class="game-name">Tic tac toe</span>
           <span class="game-icon"><!-- Icon for game placed here --></span>
         </div>
@@ -58,7 +58,10 @@
 
   <footer class="footer">
   <div class="footer-info">
-    <p class="footer-mmr">ELO: <strong>1240</strong></p>
+    <p id="selected-game-elo" class="footer-mmr">
+    <span id="selected-game-name">No game selected</span> Elo: 
+    <span id="selected-game-elo-value">--</span>
+    </p>
   </div>
 
   <div class="footer-action">

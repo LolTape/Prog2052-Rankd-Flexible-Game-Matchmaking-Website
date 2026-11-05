@@ -22,10 +22,12 @@ games.forEach(game => {
         // Gets the game that was clicked
         selectedGame = game.dataset.game;
 
+        updateSelectedGameElo(selectedGame);
+
         // Changes the main content of the page
-        if (selectedGame === "tictactoe") {
+        if (selectedGame === "ticTacToe") {
             mainContent.innerHTML = `
-                <h1>Tic tac toe</h1>
+                <h1>Tic Tac Toe</h1>
             `;
         }
 
@@ -49,3 +51,23 @@ export function renderGames(sidebar, content) {
     `;
 }
 
+async function updateSelectedGameElo(game) {
+    const response = await fetch("/api/me", {
+        credentials: "same-origin"
+    });
+
+    if (!response.ok) {
+        return;
+    }
+
+    const profile = await response.json();
+    const elo = profile.elo?.[game]?.elo;
+
+    document.getElementById("selected-game-name").textContent =
+        game === "ticTacToe" ? "Tic-tac-toe" :
+        game === "battleship" ? "Battleship" :
+        "Unknown game";
+
+    document.getElementById("selected-game-elo-value").textContent =
+        elo ?? "--";
+}
