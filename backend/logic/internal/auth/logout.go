@@ -2,7 +2,7 @@ package auth
 
 import (
 	"log"
-	"main/logic/internal/consts"
+	"logic/internal/consts"
 	"net/http"
 	"time"
 )

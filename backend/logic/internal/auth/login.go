@@ -3,7 +3,7 @@ package auth
 import (
 	"encoding/json"
 	"log"
-	"main/logic/internal/consts"
+	"logic/internal/consts"
 	"net/http"
 	"time"
 
