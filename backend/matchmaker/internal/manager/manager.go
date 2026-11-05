@@ -229,6 +229,110 @@ func (m *Manager) CreateMatchedSession(
 	playerB.session = session
 	playerB.playerIndex = 1
 
+	m.mu.Unlock()
+
+	payload := CreateMatchRequest{
+		ID:   sessionID,
+		Game: game,
+		Players: []string{
+			playerAID,
+			playerBID,
+		},
+	}
+
+	body, err := json.Marshal(payload)
+	if err != nil {
+		log.Printf("Failed to encode match request: %v", err)
+		m.undoSession(session)
+		return false
+	}
+
+	url := os.Getenv(consts.SpillserverURL)
+	if url == "" {
+		log.Printf(
+			"Cannot notify game server: environment variable %q is empty",
+			consts.SpillserverURL,
+		)
+		m.undoSession(session)
+		return false
+	}
+
+	client := &http.Client{
+		Timeout: 10 * time.Second,
+	}
+
+	req, err := http.NewRequest(
+		http.MethodPost,
+		url,
+		bytes.NewReader(body),
+	)
+	if err != nil {
+		log.Printf("Failed to create match request: %v", err)
+		m.undoSession(session)
+		return false
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		log.Printf("Failed to call game server: %v", err)
+		m.undoSession(session)
+		return false
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		responseBody, _ := io.ReadAll(resp.Body)
+		log.Printf(
+			"Game server rejected session %s: status=%s body=%s",
+			sessionID,
+			resp.Status,
+			string(responseBody),
+		)
+		m.undoSession(session)
+		return false
+	}
+
+	log.Printf(
+		"Spillserver confirmed session %s (status=%s)",
+		sessionID,
+		resp.Status,
+	)
+
+	// Spillserver confirmed. Now finalize the match.
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	// Ensure these clients still belong to this session.
+	if m.session[sessionID] != session ||
+		playerA.session != session ||
+		playerB.session != session {
+		log.Printf(
+			"Session %s changed before confirmation could be applied",
+			sessionID,
+		)
+		delete(m.session, session.ID)
+		for _, p := range session.Players {
+			if p != nil && p.session == session {
+				p.session = nil
+			}
+		}
+		return false
+	}
+
+	removedA := queue.RemovePlayerFromQueue(playerAID)
+	removedB := queue.RemovePlayerFromQueue(playerBID)
+
+	log.Printf(
+		"Queue removal after Spillserver confirmation: %s=%t, %s=%t",
+		playerAID, removedA,
+		playerBID, removedB,
+	)
+
+	playerA.closeAfterSend = true
+	playerB.closeAfterSend = true
+
 	m.send(playerA, Message{
 		Type:        "session.ready",
 		SessionID:   session.ID,
@@ -245,114 +349,23 @@ func (m *Manager) CreateMatchedSession(
 		Game:        game,
 	})
 
-	// Do not close the clients yet.
-	// Keep the players connected while waiting for Spillserver.
-	m.mu.Unlock()
-
-	go func() {
-		payload := CreateMatchRequest{
-			ID:   sessionID,
-			Game: game,
-			Players: []string{
-				playerAID,
-				playerBID,
-			},
-		}
-
-		body, err := json.Marshal(payload)
-		if err != nil {
-			log.Printf("Failed to encode match request: %v", err)
-			return
-		}
-
-		url := os.Getenv(consts.SpillserverURL)
-		if url == "" {
-			log.Printf(
-				"Cannot notify game server: environment variable %q is empty",
-				consts.SpillserverURL,
-			)
-			return
-		}
-
-		client := &http.Client{
-			Timeout: 10 * time.Second,
-		}
-
-		req, err := http.NewRequest(
-			http.MethodPost,
-			url,
-			bytes.NewReader(body),
-		)
-		if err != nil {
-			log.Printf("Failed to create match request: %v", err)
-			return
-		}
-
-		req.Header.Set("Content-Type", "application/json")
-
-		resp, err := client.Do(req)
-		if err != nil {
-			log.Printf("Failed to call game server: %v", err)
-			return
-		}
-		defer resp.Body.Close()
-
-		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-			responseBody, _ := io.ReadAll(resp.Body)
-			log.Printf(
-				"Game server rejected session %s: status=%s body=%s",
-				sessionID,
-				resp.Status,
-				string(responseBody),
-			)
-			return
-		}
-
-		log.Printf(
-			"Spillserver confirmed session %s (status=%s)",
-			sessionID,
-			resp.Status,
-		)
-
-		// Spillserver confirmed. Now finalize the match.
-		m.mu.Lock()
-		defer m.mu.Unlock()
-
-		// Ensure these clients still belong to this session.
-		if m.session[sessionID] != session ||
-			playerA.session != session ||
-			playerB.session != session {
-			log.Printf(
-				"Session %s changed before confirmation could be applied",
-				sessionID,
-			)
-			return
-		}
-
-		removedA := queue.RemovePlayerFromQueue(playerAID)
-		removedB := queue.RemovePlayerFromQueue(playerBID)
-
-		log.Printf(
-			"Queue removal after Spillserver confirmation: %s=%t, %s=%t",
-			playerAID, removedA,
-			playerBID, removedB,
-		)
-
-		playerA.closeAfterSend = true
-		playerB.closeAfterSend = true
-
-		log.Printf(
-			"Session %s confirmed; clients marked for closure",
-			sessionID,
-		)
-	}()
-
 	log.Printf(
-		"Session %s created; awaiting Spillserver confirmation",
+		"Session %s confirmed; clients marked for closure",
 		sessionID,
 	)
 
 	return true
+}
+
+func (m *Manager) undoSession(session *Session) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.session, session.ID)
+	for _, p := range session.Players {
+		if p != nil && p.session == session {
+			p.session = nil
+		}
+	}
 }
 
 func (m *Manager) handleMessage(c *Client, data []byte) {
