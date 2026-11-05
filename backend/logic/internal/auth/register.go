@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"strings"
 
 	"github.com/go-kivik/kivik/v4"
 	"golang.org/x/crypto/bcrypt"
@@ -32,6 +33,12 @@ func (h *Handler) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	user.Username = strings.TrimSpace(user.Username)
+	if user.Username == "" {
+		http.Error(w, "Username is required", http.StatusBadRequest)
+		return
+	}
+
 	// Hasher passord med bruk av bcrypt
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
 	if err != nil {
@@ -43,11 +50,11 @@ func (h *Handler) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	// Legg til flere spill her som de kommer!!
 	user.UserElos = EloList{
 		TicTacToe: GameElo{
-			Elo:      startingElo,
+			Elo:         startingElo,
 			GamesPlayed: 0,
 		},
 		Battleship: GameElo{
-			Elo:      startingElo,
+			Elo:         startingElo,
 			GamesPlayed: 0,
 		},
 	}

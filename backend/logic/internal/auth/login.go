@@ -5,6 +5,7 @@ import (
 	"log"
 	"logic/internal/consts"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -12,7 +13,7 @@ import (
 )
 
 // Login funksjon som håndterer autentisering
-func (h* Handler) LoginHandler(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) LoginHandler(w http.ResponseWriter, r *http.Request) {
 	// Hvis session er ugyldig, så redirekteres applikasjon til login side via GET request
 	if r.Method == http.MethodGet {
 		http.ServeFile(w, r, "../frontend/login/index.html")
@@ -28,6 +29,12 @@ func (h* Handler) LoginHandler(w http.ResponseWriter, r *http.Request) {
 	err := json.NewDecoder(r.Body).Decode(&credentials)
 	if err != nil {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	credentials.Username = strings.TrimSpace(credentials.Username)
+	if credentials.Username == "" {
+		http.Error(w, "Username is required", http.StatusBadRequest)
 		return
 	}
 
@@ -49,7 +56,7 @@ func (h* Handler) LoginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var newSession Session
-	
+
 	newSession.Username = user.Username
 	// Generere tokens id
 	newSession.SessionId = uuid.NewString()
@@ -61,16 +68,16 @@ func (h* Handler) LoginHandler(w http.ResponseWriter, r *http.Request) {
 		log.Println("Unable to register to database: ", err)
 		return
 	}
-	
+
 	// Lager og sender cookie til browseren
 	http.SetCookie(w, &http.Cookie{
-		Name: "sessionToken",
-		Value: newSession.SessionId,
-		Expires: newSession.ExpiryAt,
+		Name:     "sessionToken",
+		Value:    newSession.SessionId,
+		Expires:  newSession.ExpiryAt,
 		HttpOnly: true,
-		Secure: false,
+		Secure:   false,
 		SameSite: http.SameSiteLaxMode,
-		Path: consts.DEFAULT_PATH,
+		Path:     consts.DEFAULT_PATH,
 	})
 
 	w.WriteHeader(http.StatusOK)
