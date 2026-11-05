@@ -25,9 +25,9 @@ games.forEach(game => {
         updateSelectedGameElo(selectedGame);
 
         // Changes the main content of the page
-        if (selectedGame === "tictactoe") {
+        if (selectedGame === "ticTacToe") {
             mainContent.innerHTML = `
-                <h1>Tic tac toe</h1>
+                <h1>Tic Tac Toe</h1>
             `;
         }
 
@@ -64,7 +64,7 @@ async function updateSelectedGameElo(game) {
     const elo = profile.elo?.[game]?.elo;
 
     document.getElementById("selected-game-name").textContent =
-        game === "tictactoe" ? "Tic-tac-toe" :
+        game === "ticTacToe" ? "Tic-tac-toe" :
         game === "battleship" ? "Battleship" :
         "Unknown game";
 
