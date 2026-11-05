@@ -34,9 +34,8 @@ CMD ["./server"]
 
 # Må bygges og kjøres fra repo root
 # Build the image:
-# docker build -t router .
+# docker build -f backend/router/Dockerfile -t router .
 # Run the image:
-# docker run -d --name router --env-file .env -p 8080:8080 --restart unless-stopped router
-# See logg:
+# docker run -d --name router --env-file backend/router/.env -p 8080:8080 --restart unless-stopped router
 # docker logs -f router
 
