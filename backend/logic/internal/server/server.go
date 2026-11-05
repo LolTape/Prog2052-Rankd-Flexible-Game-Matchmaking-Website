@@ -3,7 +3,7 @@ package server
 import (
 	"context"
 	"log"
-	"logic/couchdb"
+	"logic/internal/couchdb"
 	"logic/internal/auth"
 	"logic/internal/consts"
 	"logic/internal/frontpage"

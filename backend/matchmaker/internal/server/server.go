@@ -2,11 +2,11 @@ package server
 
 import (
 	"log"
-	"main/couchdb"
-	"main/matchmaker/internal/consts"
-	"main/matchmaker/internal/handler"
-	"main/matchmaker/internal/manager"
-	"main/matchmaker/internal/queue"
+	"matchmaker/internal/couchdb"
+	"matchmaker/internal/consts"
+	"matchmaker/internal/handler"
+	"matchmaker/internal/manager"
+	"matchmaker/internal/queue"
 	"net/http"
 )
 

@@ -2,8 +2,8 @@ package main
 
 import (
 	"log"
-	"main/matchmaker/internal/consts"
-	"main/matchmaker/internal/server"
+	"matchmaker/internal/consts"
+	"matchmaker/internal/server"
 	"os"
 	"time"
 )
