@@ -1,10 +1,73 @@
 import { connect, onMessage, sendMessage } from "./websocket.js";
 
+let isSearching = false;
+let searchTimer = null;
+let searchSeconds = 0;
+
+function formatQueueTime(seconds) {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+
+    return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
+}
+
+function updateQueueUI() {
+    const button = document.getElementById("searchForMatch-btn");
+    const queueTime = document.querySelector(".queue-time");
+
+    if (!button) return;
+
+    if (isSearching) {
+        button.classList.add("searching");
+        button.textContent = "Leave queue";
+
+        if (queueTime) {
+            queueTime.textContent = formatQueueTime(searchSeconds);
+        }
+    } else {
+        button.classList.remove("searching");
+        button.textContent = "Search for match";
+
+        if (queueTime) {
+            queueTime.textContent = "";
+        }
+    }
+}
+
+function startSearchTimer() {
+    if (isSearching) return;
+
+    isSearching = true;
+    searchSeconds = 0;
+
+    updateQueueUI();
+
+    searchTimer = setInterval(() => {
+        searchSeconds++;
+        updateQueueUI();
+    }, 1000);
+}
+
+// Implement leaving the queue later.
+// This should close the queue WebSocket and reset the button.
+function leaveQueue() {
+    isSearching = false;
+
+    if (searchTimer) {
+        clearInterval(searchTimer);
+        searchTimer = null;
+    }
+
+    updateQueueUI();
+}
+
 export async function searchForMatch(game) {
     if (!game) {
         console.error("No game selected");
         return;
     }
+
+    startSearchTimer();
 
     const unsubscribe = onMessage((message) => {
         if (message.type !== "session.ready") {
@@ -16,16 +79,18 @@ export async function searchForMatch(game) {
             return;
         }
 
-        if (game !== "tictactoe") {
+        if (game !== "ticTacToe") {
             console.error(`No game page is configured for "${game}"`);
             return;
         }
 
-        unsubscribe();
+        leaveQueue();
+
         const params = new URLSearchParams({
             sessionId: message.sessionId,
             game
         });
+
         window.location.assign(`/tic-tac-toe/index.html?${params.toString()}`);
     });
 
@@ -36,7 +101,7 @@ export async function searchForMatch(game) {
         });
 
         if (response.status === 401) {
-            unsubscribe();
+            leaveQueue();
             window.location.href = "/login/";
             return;
         }
@@ -46,6 +111,7 @@ export async function searchForMatch(game) {
         }
 
         const profile = await response.json();
+
         if (typeof profile.username !== "string" || profile.username.trim() === "") {
             throw new Error("Username is missing from user profile");
         }
@@ -53,7 +119,7 @@ export async function searchForMatch(game) {
         const path = `queue/${encodeURIComponent(game)}?player_id=${encodeURIComponent(profile.username.trim())}`;
         await connect(path);
     } catch (error) {
-        unsubscribe();
+        leaveQueue();
         console.error("Could not join the match queue:", error);
     }
 }
