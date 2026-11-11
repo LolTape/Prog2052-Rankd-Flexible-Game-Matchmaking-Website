@@ -16,7 +16,7 @@ export async function searchForMatch(game) {
             return;
         }
 
-        if (game !== "tictactoe") {
+        if (game !== "ticTacToe") {
             console.error(`No game page is configured for "${game}"`);
             return;
         }

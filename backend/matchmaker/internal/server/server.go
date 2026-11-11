@@ -34,7 +34,7 @@ func MainFunction(port string) {
 	})
 
 	router.HandleFunc(consts.TicTacToePath, func(w http.ResponseWriter, r *http.Request) {
-		wsManager.ServeWS(w, r, "tictactoe", queueHandler)
+		wsManager.ServeWS(w, r, "ticTacToe", queueHandler)
 	})
 
 	router.HandleFunc(consts.BattleShipPath, func(w http.ResponseWriter, r *http.Request) {

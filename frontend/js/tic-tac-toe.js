@@ -1,5 +1,5 @@
 import { connect, sendMessage, onMessage } from "./websocket.js";
- 
+
 const cells = document.querySelectorAll(".game-board button");
 const gameStatus = document.getElementById("game-status");
 const rematchButton = document.getElementById("rematch-button");
@@ -15,9 +15,9 @@ const sessionId = params.get("sessionId");
 const game = params.get("game");
 
 const wins = [
-		[0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
-		[0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
-		[0, 4, 8], [2, 4, 6]            // diagonals
+    [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+    [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
+    [0, 4, 8], [2, 4, 6]            // diagonals
 ];
 
 function checkWins(cells) {
@@ -26,8 +26,8 @@ function checkWins(cells) {
         let cell2 = cells[wins[i][1]];
         let cell3 = cells[wins[i][2]];
 
-        if (cell1.textContent != "" && 
-            cell1.textContent === cell2.textContent && 
+        if (cell1.textContent != "" &&
+            cell1.textContent === cell2.textContent &&
             cell2.textContent === cell3.textContent) {
             return cell1.textContent;
         }
@@ -101,7 +101,7 @@ onMessage(message => {
             return;
         }
 
-        if (message.game && message.game.toLowerCase() !== "tictactoe") {
+        if (message.game && message.game !== "ticTacToe") {
             console.error("Received session.ready for an unexpected game:", message.game);
             return;
         }
@@ -150,7 +150,7 @@ async function startGame() {
             throw new Error("The game URL is missing the sessionId query parameter");
         }
 
-        if (game && game.toLowerCase() !== "tictactoe") {
+        if (game && game !== "ticTacToe") {
             throw new Error(`Unexpected game in URL: ${game}`);
         }
 
@@ -200,11 +200,11 @@ function makeMove(index, mark, reporter = false) {
     const winner = checkWins(cells);
 
     if (winner !== "") {
-	    gameStatus.textContent = `Player ${winner} wins`;
-	    gameOver = true;
+        gameStatus.textContent = `Player ${winner} wins`;
+        gameOver = true;
 
-	    if (reporter) sendMatchResult(winner === "X" ? "player1" : "player2", myMark === "X" ? mePlayer : opponent, myMark !== "X" ? mePlayer : opponent);
-	    return;
+        if (reporter) sendMatchResult(winner === "X" ? "player1" : "player2", myMark === "X" ? mePlayer : opponent, myMark !== "X" ? mePlayer : opponent);
+        return;
     }
 
     if (checkDraw()) {
@@ -224,11 +224,11 @@ function makeMove(index, mark, reporter = false) {
 }
 
 function sendMatchResult(winner, p1, p2) {
-	try {
+    try {
         sendMessage({
             type: "match_result",
             payload: {
-                type: "tictactoe",
+                type: "ticTacToe",
                 winner: winner,
                 player1: p1,
                 player2: p2
