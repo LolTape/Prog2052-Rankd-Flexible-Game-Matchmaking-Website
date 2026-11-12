@@ -3,7 +3,7 @@
 // connection, status line, rematch button, theme) and hands the rest to the
 // game module picked by the ?game= URL parameter.
 import { connect, sendMessage, onMessage } from "../websocket.js";
-import { getGame, isPlayable } from "./registry.js";
+import { getGame } from "./registry.js";
 
 const params = new URLSearchParams(window.location.search);
 const sessionId = params.get("sessionId");
@@ -28,9 +28,8 @@ themeToggle.addEventListener("click", () => {
         : "Dark mode";
 });
 
-// Turn timer. The game says when a turn starts (ctx.startTurn) and the shell
-// counts down from the game's turnSeconds. It counts against a fixed deadline
-// instead of subtracting one each tick, so it stays right in background tabs.
+
+const OPPONENT_GRACE_MS = 2000;
 let turnSeconds = 0;
 let turnDeadline = null;
 let turnIsMine = false;
@@ -51,11 +50,12 @@ function stopTimer() {
 }
 
 function tickTimer() {
-    const remaining = Math.max(0, Math.ceil((turnDeadline - Date.now()) / 1000));
+    const msLeft = turnDeadline - Date.now();
+    const remaining = Math.max(0, Math.ceil(msLeft / 1000));
     showTime(remaining);
     moveTimer.classList.toggle("low-time", remaining <= 5);
 
-    if (remaining === 0) {
+    if (msLeft <= (turnIsMine ? 0 : -OPPONENT_GRACE_MS)) {
         const mine = turnIsMine;
         stopTimer();
         onTurnTimeout?.({ mine });
@@ -109,14 +109,15 @@ function loadStylesheet(file) {
 }
 
 async function loadGame() {
-    if (!isPlayable(gameId)) {
+    const definition = await getGame(gameId);
+
+    if (!definition?.playable) {
         throw new Error(`No game page is configured for "${gameId}"`);
     }
 
-    const definition = getGame(gameId);
     document.title = definition.name;
     document.getElementById("game-name").textContent = definition.name;
-    turnSeconds = definition.turnSeconds ?? 0;
+    turnSeconds = definition.turnSeconds;
     if (turnSeconds) {
         showTime(turnSeconds);
     }
