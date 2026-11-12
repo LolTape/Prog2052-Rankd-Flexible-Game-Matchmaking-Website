@@ -1,4 +1,5 @@
 import { connect, onMessage, sendMessage } from "./websocket.js";
+import { gamePageUrl, isPlayable } from "./game/registry.js";
 
 export async function searchForMatch(game) {
     if (!game) {
@@ -16,17 +17,13 @@ export async function searchForMatch(game) {
             return;
         }
 
-        if (game !== "ticTacToe") {
+        if (!isPlayable(game)) {
             console.error(`No game page is configured for "${game}"`);
             return;
         }
 
         unsubscribe();
-        const params = new URLSearchParams({
-            sessionId: message.sessionId,
-            game
-        });
-        window.location.assign(`/tic-tac-toe/index.html?${params.toString()}`);
+        window.location.assign(gamePageUrl(game, message.sessionId));
     });
 
     try {
