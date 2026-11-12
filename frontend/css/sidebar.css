@@ -65,3 +65,11 @@
     opacity: 0.5;
     cursor: not-allowed;
 }
+
+/* "Loading games..." and error text in the game selector */
+.game-list-message {
+    margin: 0;
+    padding: clamp(0.75rem, 1vh, 1rem) clamp(1rem, 1.5vw, 1.5rem);
+    color: #94A3B8;
+    font-size: 14px;
+}

@@ -1,19 +1,20 @@
 import { searchForMatch } from "./queue.js";
-import { games, getGame, isPlayable } from "./game/registry.js";
+import { loadGames } from "./game/registry.js";
 
 const gameList = document.querySelector("#game-list");
 const mainContent = document.querySelector("#mainContent");
 const matchingButton = document.getElementById("searchForMatch-btn");
 
+let games = [];
 let selectedGame = null;
 
-// Builds the game selector from the registry, so a game added there shows up
-// here without touching the HTML.
-export function renderGames(container) {
-    const items = Object.entries(games).map(([id, game]) => {
+// Builds the game selector from the list of games in the database, so a game
+// added there shows up here without touching the HTML.
+export function renderGames(container, games) {
+    const items = games.map((game) => {
         const item = document.createElement("div");
         item.classList.add("game");
-        item.dataset.game = id;
+        item.dataset.game = game.id;
 
         const name = document.createElement("span");
         name.classList.add("game-name");
@@ -25,7 +26,7 @@ export function renderGames(container) {
 
         item.append(name, icon);
 
-        if (!isPlayable(id)) {
+        if (!game.playable) {
             const soon = document.createElement("span");
             soon.classList.add("game-soon");
             soon.textContent = "Coming soon";
@@ -38,23 +39,37 @@ export function renderGames(container) {
     container.replaceChildren(...items);
 }
 
+function showMessage(container, text) {
+    const message = document.createElement("p");
+    message.classList.add("game-list-message");
+    message.textContent = text;
+    container.replaceChildren(message);
+}
+
 function selectGame(id) {
-    selectedGame = id;
+    const game = games.find((item) => item.id === id);
+    if (!game) {
+        return;
+    }
+
+    selectedGame = game.id;
 
     // Makes the clicked game the only one with the .active class
-    gameList.querySelectorAll(".game").forEach(game => {
-        game.classList.toggle("active", game.dataset.game === id);
+    gameList.querySelectorAll(".game").forEach((item) => {
+        item.classList.toggle("active", item.dataset.game === game.id);
     });
 
     // A game without a game page can be looked at, but not queued for
-    matchingButton.disabled = !isPlayable(id);
+    matchingButton.disabled = !game.playable;
 
-    updateSelectedGameElo(id);
+    updateSelectedGameElo(game);
 
     // Changes the main content of the page
     const heading = document.createElement("h1");
-    heading.textContent = getGame(id)?.name ?? "Unknown game";
-    mainContent.replaceChildren(heading);
+    heading.textContent = game.name;
+    const description = document.createElement("p");
+    description.textContent = game.description;
+    mainContent.replaceChildren(heading, description);
 }
 
 // One listener on the list instead of one per game, so it keeps working
@@ -70,7 +85,26 @@ matchingButton.addEventListener("click", () => {
     searchForMatch(selectedGame);
 });
 
-renderGames(gameList);
+async function start() {
+    showMessage(gameList, "Loading games...");
+
+    try {
+        games = await loadGames();
+    } catch (error) {
+        console.error("Could not load games:", error);
+        showMessage(gameList, "Could not load games");
+        return;
+    }
+
+    if (games.length === 0) {
+        showMessage(gameList, "No games available");
+        return;
+    }
+
+    renderGames(gameList, games);
+}
+
+start();
 
 async function updateSelectedGameElo(game) {
     const response = await fetch("/api/me", {
@@ -82,10 +116,14 @@ async function updateSelectedGameElo(game) {
     }
 
     const profile = await response.json();
-    const elo = profile.elo?.[game]?.elo;
+    const elo = profile.elo?.[game.id]?.elo;
 
-    document.getElementById("selected-game-name").textContent =
-        getGame(game)?.name ?? "Unknown game";
+    // The user may have picked another game while this was loading
+    if (selectedGame !== game.id) {
+        return;
+    }
+
+    document.getElementById("selected-game-name").textContent = game.name;
 
     document.getElementById("selected-game-elo-value").textContent =
         elo ?? "--";
