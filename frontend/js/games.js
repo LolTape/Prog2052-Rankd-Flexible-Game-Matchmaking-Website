@@ -1,55 +1,76 @@
 import { searchForMatch } from "./queue.js";
+import { games, getGame, isPlayable } from "./game/registry.js";
 
-const games = document.querySelectorAll(".game");
+const gameList = document.querySelector("#game-list");
 const mainContent = document.querySelector("#mainContent");
-
-
 const matchingButton = document.getElementById("searchForMatch-btn");
 
 let selectedGame = null;
 
-games.forEach(game => {
-    game.addEventListener("click", () => {
+// Builds the game selector from the registry, so a game added there shows up
+// here without touching the HTML.
+export function renderGames(container) {
+    const items = Object.entries(games).map(([id, game]) => {
+        const item = document.createElement("div");
+        item.classList.add("game");
+        item.dataset.game = id;
 
-        // Removes .active attribute from all games
-        games.forEach(g => {
-            g.classList.remove("active");
-        });
+        const name = document.createElement("span");
+        name.classList.add("game-name");
+        name.textContent = game.name;
 
-        // Makes the clicked game the active attribute
-        game.classList.add("active");
+        // Icon for game placed here
+        const icon = document.createElement("span");
+        icon.classList.add("game-icon");
 
-        // Gets the game that was clicked
-        selectedGame = game.dataset.game;
+        item.append(name, icon);
 
-        updateSelectedGameElo(selectedGame);
-
-        // Changes the main content of the page
-        if (selectedGame === "ticTacToe") {
-            mainContent.innerHTML = `
-                <h1>Tic Tac Toe</h1>
-            `;
+        if (!isPlayable(id)) {
+            const soon = document.createElement("span");
+            soon.classList.add("game-soon");
+            soon.textContent = "Coming soon";
+            item.append(soon);
         }
 
-        if (selectedGame === "battleship") {
-            mainContent.innerHTML = `
-                <h1>Battleship</h1>
-            `;
-        }
+        return item;
     });
+
+    container.replaceChildren(...items);
+}
+
+function selectGame(id) {
+    selectedGame = id;
+
+    // Makes the clicked game the only one with the .active class
+    gameList.querySelectorAll(".game").forEach(game => {
+        game.classList.toggle("active", game.dataset.game === id);
+    });
+
+    // A game without a game page can be looked at, but not queued for
+    matchingButton.disabled = !isPlayable(id);
+
+    updateSelectedGameElo(id);
+
+    // Changes the main content of the page
+    const heading = document.createElement("h1");
+    heading.textContent = getGame(id)?.name ?? "Unknown game";
+    mainContent.replaceChildren(heading);
+}
+
+// One listener on the list instead of one per game, so it keeps working
+// when the list is rendered again.
+gameList.addEventListener("click", (event) => {
+    const game = event.target.closest(".game");
+    if (game) {
+        selectGame(game.dataset.game);
+    }
 });
 
-console.log(selectedGame);
 matchingButton.addEventListener("click", () => {
     searchForMatch(selectedGame);
 });
 
-export function renderGames(sidebar, content) {
-    sidebar.innerHTML = `
-        <p>TicTacToe</p>
-        <p>BattleShip</p>
-    `;
-}
+renderGames(gameList);
 
 async function updateSelectedGameElo(game) {
     const response = await fetch("/api/me", {
@@ -64,9 +85,7 @@ async function updateSelectedGameElo(game) {
     const elo = profile.elo?.[game]?.elo;
 
     document.getElementById("selected-game-name").textContent =
-        game === "ticTacToe" ? "Tic-tac-toe" :
-        game === "battleship" ? "Battleship" :
-        "Unknown game";
+        getGame(game)?.name ?? "Unknown game";
 
     document.getElementById("selected-game-elo-value").textContent =
         elo ?? "--";
