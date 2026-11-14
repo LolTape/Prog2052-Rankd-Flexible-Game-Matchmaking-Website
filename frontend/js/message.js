@@ -2,8 +2,8 @@
 import { onMessage, sendMessage } from "./websocket.js"
 
 const messageBox = document.getElementById("message-box");
-const sendButton = document.getElementById("chat-send");
 const chat = document.querySelector(".chatbar-scroll");
+const chatForm = document.getElementById("chat-form")
 
 // Displays a new message on the chatbox
 function displayMessage(username, text) {
@@ -53,7 +53,7 @@ function handleSendMessage() {
     }
 }
 
-sendButton.addEventListener("click", handleSendMessage)
+chatForm.addEventListener("submit", handleSendMessage)
 
 let localPlayerID = "";
 let opponentPlayerID = "";
