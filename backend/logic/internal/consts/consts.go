@@ -8,13 +8,14 @@ const (
 	PortFromEnv = ""
 )
 
-// URL Paths as constants 
+// URL Paths as constants
 const (
-	DEFAULT_PATH  	= "/"
-	LOGIN_PATH    	= "/api/login"
-	LOGOUT_PATH   	= "/api/logout" 
-	ME_PATH 	  	= "/api/me"
-	REGISTER_PATH 	= "/api/register"
+	DEFAULT_PATH  = "/"
+	LOGIN_PATH    = "/api/login"
+	LOGOUT_PATH   = "/api/logout"
+	ME_PATH       = "/api/me"
+	REGISTER_PATH = "/api/register"
+	STATS_PATH    = "/api/statistic"
 )
 
 const (
