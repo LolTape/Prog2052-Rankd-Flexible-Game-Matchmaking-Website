@@ -10,10 +10,10 @@ import (
 )
 
 type Handler struct {
-	Db       *kivik.DB
-	Sessions *kivik.DB
-	Matchlog *kivik.DB
-	Auth     auth.Handler
+	Db        *kivik.DB
+	Sessions  *kivik.DB
+	Matchlogg *kivik.DB
+	Auth      auth.Handler
 }
 
 func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
@@ -38,10 +38,10 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Fetch all matches
-	rows := h.Matchlog.AllDocs(r.Context(), kivik.IncludeDocs())
+	rows := h.Matchlogg.AllDocs(r.Context(), kivik.IncludeDocs())
 	defer rows.Close()
 
-	matchlog := []MatchLog{}
+	matchlog := []MatchLogg{}
 	wins := 0
 
 	for rows.Next() {
@@ -76,7 +76,7 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 
-		matchlog = append(matchlog, MatchLog{
+		matchlog = append(matchlog, MatchLogg{
 			Players: match.Players,
 			Winner:  match.Winner,
 			Loser:   match.Loser,

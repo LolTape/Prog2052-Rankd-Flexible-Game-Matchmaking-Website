@@ -46,9 +46,10 @@ func MainFunction(port string) {
 	}
 
 	statsHandler := &stats.Handler{
-		Db:       users,
-		Sessions: sessions,
-		Auth:     *authHandler,
+		Db:        users,
+		Sessions:  sessions,
+		Auth:      *authHandler,
+		Matchlogg: matchlogg,
 	}
 
 	gamesHandler := &games.Handler{

@@ -23,7 +23,7 @@ type MatchPlayer struct {
 }
 
 // Match history
-type MatchLog struct {
+type MatchLogg struct {
 	Players []MatchPlayer `json:"players"`
 	Winner  string        `json:"winner"`
 	Loser   string        `json:"loser"`
