@@ -18,8 +18,9 @@ type PlayerDocument struct {
 
 // Player information inside match history
 type MatchPlayer struct {
-	Name          string `json:"name"`
-	EloAfterMatch int    `json:"eloAfterMatch"`
+	Name string `json:"name"`
+	//TODO: currently no EloAfterMatch field yet
+	//EloAfterMatch int    `json:"eloAfterMatch"`
 }
 
 // Match history
