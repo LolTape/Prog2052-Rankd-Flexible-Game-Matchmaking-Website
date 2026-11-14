@@ -30,7 +30,6 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 
 	// Get player document
 	var player PlayerDocument
-
 	err := h.Db.Get(r.Context(), playerID).ScanDoc(&player)
 	if err != nil {
 		http.Error(w, "Player not found", http.StatusNotFound)
@@ -45,13 +44,7 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 	wins := 0
 
 	for rows.Next() {
-		var match struct {
-			Game    string        `json:"game"`
-			Status  string        `json:"status"`
-			Players []MatchPlayer `json:"players"`
-			Winner  string        `json:"winner"`
-			Loser   string        `json:"loser"`
-		}
+		var match MatchLogg
 
 		if err := rows.ScanDoc(&match); err != nil {
 			log.Println("Failed to scan match:", err)
@@ -66,7 +59,7 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 		involved := false
 
 		for _, p := range match.Players {
-			if p.Name == playerID {
+			if p == playerID {
 				involved = true
 				break
 			}
@@ -76,13 +69,23 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 
-		matchlog = append(matchlog, MatchLogg{
-			Players: match.Players,
-			Winner:  match.Winner,
-			Loser:   match.Loser,
-		})
+		matchlog = append(matchlog, match)
 
-		if match.Winner == playerID {
+		// Resolve winner from player1/player2
+		var winnerName string
+
+		switch match.Winner {
+		case "player1":
+			if len(match.Players) > 0 {
+				winnerName = match.Players[0]
+			}
+		case "player2":
+			if len(match.Players) > 1 {
+				winnerName = match.Players[1]
+			}
+		}
+
+		if winnerName == playerID {
 			wins++
 		}
 	}
@@ -108,5 +111,7 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(response)
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		log.Println("Failed to encode stats response:", err)
+	}
 }

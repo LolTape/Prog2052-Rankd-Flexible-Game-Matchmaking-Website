@@ -1,6 +1,5 @@
 package stats
 
-// Player data stored in CouchDB
 type PlayerDocument struct {
 	ID       string `json:"_id"`
 	Username string `json:"username"`
@@ -16,18 +15,15 @@ type PlayerDocument struct {
 	} `json:"userelos"`
 }
 
-// Player information inside match history
-type MatchPlayer struct {
-	Name string `json:"name"`
-	//TODO: currently no EloAfterMatch field yet
-	//EloAfterMatch int    `json:"eloAfterMatch"`
-}
-
 // Match history
 type MatchLogg struct {
-	Players []MatchPlayer `json:"players"`
-	Winner  string        `json:"winner"`
-	Loser   string        `json:"loser"`
+	ID      string   `json:"_id"`
+	Rev     string   `json:"_rev"`
+	Game    string   `json:"game"`
+	Players []string `json:"players"`
+	Status  string   `json:"status"`
+	Server  string   `json:"server"`
+	Winner  string   `json:"winner"`
 }
 
 // API response
