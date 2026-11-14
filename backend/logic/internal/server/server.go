@@ -33,6 +33,7 @@ func MainFunction(port string) {
 
 	users := client.DB("brukere")
 	sessions := client.DB("sessions")
+	matchlogg := client.DB("matchlogg")
 
 	authHandler := &auth.Handler{
 		Db:       users,
