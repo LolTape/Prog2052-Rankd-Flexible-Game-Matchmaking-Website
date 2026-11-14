@@ -31,8 +31,8 @@ type MatchLogg struct {
 
 // API response
 type StatsResponse struct {
-	Winrate          float64    `json:"winrate"`
-	EloTicTacToe     int        `json:"elo_tic_tac_toe"`
-	TotalGamesPlayed int        `json:"totalGamesPlayed"`
-	Matchlog         []MatchLog `json:"matchlog"`
+	Winrate          float64     `json:"winrate"`
+	EloTicTacToe     int         `json:"elo_tic_tac_toe"`
+	TotalGamesPlayed int         `json:"totalGamesPlayed"`
+	Matchlog         []MatchLogg `json:"matchlog"`
 }
