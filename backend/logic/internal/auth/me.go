@@ -45,7 +45,11 @@ func (h* Handler) MeHandler(w http.ResponseWriter, r *http.Request) {
 	// TODO: Kan muligens sende ELO etterhvert også, som kan vises på frontpage
 	profile := Profile{
 		Username: user.Username,
-	}
+		Elo: map[string]GameElo{
+			"ticTacToe":  user.UserElos.TicTacToe,
+			"battleship": user.UserElos.Battleship,
+		},
+}
 	
 	w.Header().Set("Content-Type", "application/json")
 

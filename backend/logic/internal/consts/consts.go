@@ -16,8 +16,14 @@ const (
 	ME_PATH       = "/api/me"
 	REGISTER_PATH = "/api/register"
 	STATS_PATH    = "/api/statistic"
+	GAMES_PATH    = "/api/games"
 )
 
 const (
 	FRONTEND_LOGIN_PATH = "/login"
+)
+
+// CouchDB names
+const (
+	GamesDB = "games"
 )

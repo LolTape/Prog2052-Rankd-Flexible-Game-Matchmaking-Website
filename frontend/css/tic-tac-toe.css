@@ -1,0 +1,28 @@
+/* Board for game. Loaded by js/game/main.js only when that game is played. */
+
+.game-board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 8px;
+    width: 400px;
+    height: 400px;
+}
+
+.game-board button {
+    font-size: 75px;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border-radius: 8px;
+    border: 1px solid rgb(85, 103, 123);
+}
+
+.game-board button:hover {
+   background-color: #a8b7c6;
+}
+
+body.darkmode .game-board button {
+    background:  rgb(46, 59, 71);
+    color: #d5dce3;
+}

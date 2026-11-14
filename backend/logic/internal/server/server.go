@@ -7,6 +7,7 @@ import (
 	"logic/internal/consts"
 	"logic/internal/couchdb"
 	"logic/internal/frontpage"
+	"logic/internal/games"
 	"logic/internal/stats"
 	"net/http"
 
@@ -50,6 +51,10 @@ func MainFunction(port string) {
 		Auth:     *authHandler,
 	}
 
+	gamesHandler := &games.Handler{
+		Db: client.DB(consts.GamesDB),
+	}
+
 	// Sletter expired sessionTokens
 	go authHandler.StartSessionCleanup(context.Background())
 
@@ -88,6 +93,7 @@ func MainFunction(port string) {
 			http.FileServer(http.Dir("../frontend")),
 		),
 	)
+	router.HandleFunc(consts.GAMES_PATH, gamesHandler.GamesHandler)
 
 	log.Println("Starting server on port " + port + " ...")
 	listenErr := http.ListenAndServe(":"+port, router)

@@ -1,8 +1,24 @@
 import { connect, onMessage, sendMessage } from "./websocket.js";
+import { gamePageUrl, getGame } from "./game/registry.js";
 
 export async function searchForMatch(game) {
     if (!game) {
         console.error("No game selected");
+        return;
+    }
+
+    // Checked before joining the queue, so nobody is matched into a game
+    // that has no page to play it on.
+    let definition;
+    try {
+        definition = await getGame(game);
+    } catch (error) {
+        console.error("Could not load the list of games:", error);
+        return;
+    }
+
+    if (!definition?.playable) {
+        console.error(`No game page is configured for "${game}"`);
         return;
     }
 
@@ -16,17 +32,8 @@ export async function searchForMatch(game) {
             return;
         }
 
-        if (game !== "tictactoe") {
-            console.error(`No game page is configured for "${game}"`);
-            return;
-        }
-
         unsubscribe();
-        const params = new URLSearchParams({
-            sessionId: message.sessionId,
-            game
-        });
-        window.location.assign(`/tic-tac-toe/index.html?${params.toString()}`);
+        window.location.assign(gamePageUrl(game, message.sessionId));
     });
 
     try {

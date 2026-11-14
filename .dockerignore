@@ -1,0 +1,13 @@
+.git
+.gitignore
+.idea
+.DS_Store
+README.md
+**/*_test.go
+backend/router/Dockerfile
+backend/router/.dockerignore
+backend/router/.env*
+backend/router/site/
+backend/logic/
+backend/matchmaker/
+backend/spillserver/
