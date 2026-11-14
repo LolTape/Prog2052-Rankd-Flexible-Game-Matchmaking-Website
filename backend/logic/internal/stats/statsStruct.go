@@ -16,14 +16,14 @@ type PlayerDocument struct {
 }
 
 // Match history
+type MatchPlayer struct {
+	Name string `json:"name"`
+}
+
 type MatchLogg struct {
-	ID      string   `json:"_id"`
-	Rev     string   `json:"_rev"`
-	Game    string   `json:"game"`
-	Players []string `json:"players"`
-	Status  string   `json:"status"`
-	Server  string   `json:"server"`
-	Winner  string   `json:"winner"`
+	Players []MatchPlayer `json:"players"`
+	Winner  string        `json:"winner"`
+	Loser   string        `json:"loser"`
 }
 
 // API response

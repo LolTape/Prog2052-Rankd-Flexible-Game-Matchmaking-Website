@@ -37,14 +37,18 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Fetch all matches
+	matchlog := []MatchLogg{}
+	wins := 0
 	rows := h.Matchlogg.AllDocs(r.Context(), kivik.IncludeDocs())
 	defer rows.Close()
 
-	matchlog := []MatchLogg{}
-	wins := 0
-
 	for rows.Next() {
-		var match MatchLogg
+		var match struct {
+			Game    string   `json:"game"`
+			Status  string   `json:"status"`
+			Players []string `json:"players"`
+			Winner  string   `json:"winner"`
+		}
 
 		if err := rows.ScanDoc(&match); err != nil {
 			log.Println("Failed to scan match:", err)
@@ -55,9 +59,12 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 
-		// Check whether player participated
-		involved := false
+		if len(match.Players) != 2 {
+			continue
+		}
 
+		// Check whether this player participated
+		involved := false
 		for _, p := range match.Players {
 			if p == playerID {
 				involved = true
@@ -69,25 +76,35 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 
-		matchlog = append(matchlog, match)
-
-		// Resolve winner from player1/player2
+		// Resolve winner and loser
 		var winnerName string
+		var loserName string
 
 		switch match.Winner {
 		case "player1":
-			if len(match.Players) > 0 {
-				winnerName = match.Players[0]
-			}
+			winnerName = match.Players[0]
+			loserName = match.Players[1]
 		case "player2":
-			if len(match.Players) > 1 {
-				winnerName = match.Players[1]
-			}
+			winnerName = match.Players[1]
+			loserName = match.Players[0]
+		default:
+			continue
 		}
 
 		if winnerName == playerID {
 			wins++
 		}
+
+		matchEntry := MatchLogg{
+			Players: []MatchPlayer{
+				{Name: match.Players[0]},
+				{Name: match.Players[1]},
+			},
+			Winner: winnerName,
+			Loser:  loserName,
+		}
+
+		matchlog = append(matchlog, matchEntry)
 	}
 
 	if err := rows.Err(); err != nil {
