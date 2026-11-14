@@ -11,7 +11,7 @@ import (
 type GameType string
 
 const (
-	GameTicTacToe  GameType = "tictactoe"
+	GameTicTacToe  GameType = "ticTacToe"
 	GameBattleship GameType = "battleship"
 )
 

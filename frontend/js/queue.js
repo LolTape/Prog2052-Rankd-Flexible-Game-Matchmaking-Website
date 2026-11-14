@@ -1,4 +1,5 @@
 import { connect, onMessage, sendMessage } from "./websocket.js";
+import { gamePageUrl, getGame } from "./game/registry.js";
 
 let isSearching = false;
 let searchTimer = null;
@@ -67,7 +68,21 @@ export async function searchForMatch(game) {
         return;
     }
 
-    startSearchTimer();
+
+    // Checked before joining the queue, so nobody is matched into a game
+    // that has no page to play it on.
+    let definition;
+    try {
+        definition = await getGame(game);
+    } catch (error) {
+        console.error("Could not load the list of games:", error);
+        return;
+    }
+
+    if (!definition?.playable) {
+        console.error(`No game page is configured for "${game}"`);
+        return;
+    }
 
     const unsubscribe = onMessage((message) => {
         if (message.type !== "session.ready") {
@@ -79,19 +94,10 @@ export async function searchForMatch(game) {
             return;
         }
 
-        if (game !== "ticTacToe") {
-            console.error(`No game page is configured for "${game}"`);
-            return;
-        }
 
+        unsubscribe();
         leaveQueue();
-
-        const params = new URLSearchParams({
-            sessionId: message.sessionId,
-            game
-        });
-
-        window.location.assign(`/tic-tac-toe/index.html?${params.toString()}`);
+        window.location.assign(gamePageUrl(game, message.sessionId));
     });
 
     try {
@@ -118,6 +124,7 @@ export async function searchForMatch(game) {
 
         const path = `queue/${encodeURIComponent(game)}?player_id=${encodeURIComponent(profile.username.trim())}`;
         await connect(path);
+        startSearchTimer();
     } catch (error) {
         leaveQueue();
         console.error("Could not join the match queue:", error);

@@ -205,7 +205,7 @@ func (h *Handler) StartMatchmakingWorker() {
 	defer ticker.Stop()
 
 	for range ticker.C {
-		h.matchAndNotify("tictactoe")
+		h.matchAndNotify("ticTacToe")
 	}
 }
 
