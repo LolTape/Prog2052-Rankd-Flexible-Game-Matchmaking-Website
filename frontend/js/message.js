@@ -27,7 +27,8 @@ function displayMessage(username, text) {
 }
 
 // Responsible for sending messages in the chatbox
-function handleSendMessage() {
+function handleSendMessage(event) {
+    event.preventDefault();
     try {
         const text = messageBox.value.trim();
 
