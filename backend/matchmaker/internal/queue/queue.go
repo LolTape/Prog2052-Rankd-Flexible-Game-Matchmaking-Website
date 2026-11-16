@@ -267,7 +267,7 @@ func (h *Handler) JoinQueuePlayer(
 
 	elo := gameStats.ELO
 
-	if !addPlayerToQueue(playerID, elo) {
+	if !addPlayerToQueue(playerID, elo, game) {
 		return errors.New("player is already queued")
 	}
 
