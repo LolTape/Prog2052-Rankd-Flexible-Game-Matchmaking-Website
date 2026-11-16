@@ -10,7 +10,7 @@ RUN go mod download
 # Copy the rest of the source code into the container
 COPY . .
 # Build a linked Linux binary named "server"
-RUN CGO_ENABLED=0 GOOS=linux go build -o /server ./cmd
+RUN CGO_ENABLED=0 GOOS=linux go build -o /app/server ./cmd
 # Runtime:
 # Use an Alpine image for the container
 FROM alpine:3.22

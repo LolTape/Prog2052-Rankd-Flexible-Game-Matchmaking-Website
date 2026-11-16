@@ -1,0 +1,217 @@
+.bs-game {
+    --bs-cell: 30px;
+    --bs-water: #dbe7f1;
+    --bs-line: #55677B;
+    --bs-ship: #55677B;
+    --bs-hit: #D64545;
+    --bs-sunk: #8f2d2d;
+    --bs-accent: #FF7A45;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+body.darkmode .bs-game {
+    --bs-water: #2e3b47;
+    --bs-line: #6f8196;
+    --bs-ship: #a8b7c6;
+}
+
+.bs-boards {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 24px;
+}
+
+.bs-title {
+    margin: 0 0 6px calc(var(--bs-cell) * 0.7);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.bs-grid {
+    display: grid;
+    grid-template-columns: calc(var(--bs-cell) * 0.7) repeat(10, var(--bs-cell));
+    grid-auto-rows: var(--bs-cell);
+    gap: 2px;
+}
+
+.bs-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: #8c9bad;
+}
+
+.bs-cell {
+    position: relative;
+    padding: 0;
+    border: 1px solid var(--bs-line);
+    border-radius: 4px;
+    background: var(--bs-water);
+    cursor: default;
+}
+
+/* Own board */
+.bs-cell.ship {
+    background: var(--bs-ship);
+}
+
+#bs-own.placing .bs-cell {
+    cursor: pointer;
+}
+
+.bs-cell.preview {
+    background: var(--bs-accent);
+    opacity: 0.7;
+}
+
+.bs-cell.preview-bad {
+    background: var(--bs-hit);
+    opacity: 0.5;
+}
+
+/* Shots, on both boards. A miss is a dot, a hit is a filled cell with a cross. */
+.bs-cell.miss::after {
+    content: "";
+    position: absolute;
+    inset: 38%;
+    border-radius: 50%;
+    background: var(--bs-line);
+}
+
+.bs-cell.hit {
+    background: var(--bs-hit);
+}
+
+.bs-cell.hit::after {
+    content: "\00d7";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #FFFFFF;
+    font-size: calc(var(--bs-cell) * 0.7);
+    line-height: 1;
+}
+
+.bs-cell.sunk {
+    background: var(--bs-sunk);
+}
+
+.bs-cell.pending {
+    background: var(--bs-accent);
+    opacity: 0.6;
+}
+
+/* Enemy board: only clickable on my turn, and only cells not shot at yet */
+#bs-enemy {
+    opacity: 0.55;
+}
+
+#bs-enemy.active {
+    opacity: 1;
+}
+
+#bs-enemy.my-turn .bs-cell:not(.hit):not(.miss):not(.pending) {
+    cursor: crosshair;
+}
+
+#bs-enemy.my-turn .bs-cell:not(.hit):not(.miss):not(.pending):hover {
+    background: #a8b7c6;
+}
+
+.bs-cell:focus-visible {
+    outline: 2px solid var(--bs-accent);
+    outline-offset: 1px;
+}
+
+/* Placement controls */
+.bs-placement {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.bs-placement[hidden] {
+    display: none;
+}
+
+.bs-placement button {
+    background-color: #273340;
+    color: #E8EDF2;
+    border: 1px solid #55677B;
+    border-radius: 6px;
+    padding: 5px 12px;
+    cursor: pointer;
+}
+
+.bs-placement #bs-ready {
+    background-color: #FF7A45;
+    color: #1E2530;
+    font-weight: 600;
+}
+
+.bs-placement button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Enemy ships left */
+.bs-fleet {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+    color: #8c9bad;
+}
+
+.bs-fleet .sunk {
+    text-decoration: line-through;
+    color: var(--bs-hit);
+}
+
+@media (max-width: 1100px) {
+    .bs-game {
+        --bs-cell: 24px;
+    }
+}
+
+.bs-legend {
+    --bs-cell: 18px;
+
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 16px;
+    margin: 0;
+    padding: 8px 14px;
+    list-style: none;
+    border: 1px solid var(--bs-line);
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+.bs-legend li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.bs-legend .bs-cell {
+    width: var(--bs-cell);
+    height: var(--bs-cell);
+    flex: none;
+}

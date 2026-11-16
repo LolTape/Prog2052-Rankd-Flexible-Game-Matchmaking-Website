@@ -62,21 +62,21 @@ function tickTimer() {
     }
 }
 
-function startTurn(mine) {
+// seconds is optional, for a phase that should last longer or shorter than a
+// normal turn. Games without turnSeconds have no timer. This was used in battleship to give extra time to place the ships
+function startTurn(mine, seconds = turnSeconds) {
     stopTimer();
-    if (!turnSeconds) {
+    if (!turnSeconds || !(seconds > 0)) {
         return;
     }
 
     turnIsMine = mine;
-    turnDeadline = Date.now() + turnSeconds * 1000;
+    turnDeadline = Date.now() + seconds * 1000;
     moveTimer.classList.toggle("my-turn", mine);
     tickTimer();
     turnInterval = setInterval(tickTimer, 250);
 }
 
-// What a game module gets to work with. A game never touches the page shell
-// or the websocket directly, only this object.
 const ctx = {
     root,
     sessionId,
@@ -91,7 +91,7 @@ const ctx = {
     send(message) {
         sendMessage(message);
     },
-    // Restarts the move timer. mine = true when it is this player's turn.
+    // startTurn(mine, seconds) overrides the game's normal turn length once.
     startTurn,
     // Stops the move timer, e.g. when the game is decided.
     stopTimer
@@ -172,6 +172,7 @@ function listenToSession(game) {
 
         if (message.type === "session.opponent_disconnected") {
             stopTimer();
+            game.onOpponentDisconnected?.();
             ctx.setStatus("Your opponent disconnected");
         }
     });
