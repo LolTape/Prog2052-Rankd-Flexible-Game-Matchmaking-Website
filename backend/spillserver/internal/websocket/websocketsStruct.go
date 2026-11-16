@@ -74,4 +74,4 @@ type MatchDocument struct {
 	Winner  string   `json:"winner,omitempty"`
 }
 
-// { "_id": "<matchID>", "game": "TicTacToe", "players": ["alice", "bob"], "server": "10.0.0.5", "status": "created" }
+
