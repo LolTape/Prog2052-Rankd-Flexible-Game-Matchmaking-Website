@@ -2,10 +2,11 @@ package main
 
 import (
 	"log"
-	"net/http"
 	"spillserver/internal/server"
-
+	"os"
 	"github.com/joho/godotenv"
+	"time"
+	"spillserver/internal/consts"
 )
 
 
@@ -16,11 +17,20 @@ func main() {
 		return
 	}
 
+	log.Println("Starting server, current time: ", consts.StartTime)
 
-	server.SetupAPI()
-	//for testing purposes and needs to be changed to correct port later
-    log.Println("server listening at http://localhost:8080")
-	log.Fatal(http.ListenAndServe(":8080", nil))
+	port := os.Getenv(consts.PortFromEnv)
+	if port == "" {
+		log.Println("$PORT has not been set. Default: 8080")
+		port = "8080"
+	} else {
+		log.Println("$PORT has been set: ", port)
+	}
+
+	server.MainFunction(port)
+	
+	log.Println("Server stopped, current time: ", time.Now())
+	log.Println("Total server uptime from start to stop in seconds: ", time.Since(consts.StartTime).Seconds())
 	
 }
 
