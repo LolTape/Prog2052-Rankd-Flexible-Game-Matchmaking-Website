@@ -7,7 +7,7 @@ import (
 var StartTime = time.Now()
 
 const (
-	PortFromEnv = ""
+	PortFromEnv = "PORT"
 )
 
 // URL Paths as constants
