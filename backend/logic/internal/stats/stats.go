@@ -55,7 +55,7 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 
-		if match.Status != "finished" || match.Game != "tictactoe" {
+		if match.Status != "finished" {
 			continue
 		}
 
@@ -96,6 +96,7 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 		}
 
 		matchEntry := MatchLogg{
+			Game: match.Game,
 			Players: []MatchPlayer{
 				{Name: match.Players[0]},
 				{Name: match.Players[1]},
@@ -120,9 +121,19 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 		winrate = float64(wins) / float64(totalGames)
 	}
 
+	eloList := make([]EloList, 0, len(player.UserElos))
+
+	for game, stats := range player.UserElos {
+		eloList = append(eloList, EloList{
+			GameName:    game,
+			Elo:         stats.Elo,
+			GamesPlayed: stats.GamesPlayed,
+		})
+	}
+
 	response := StatsResponse{
 		Winrate:          winrate,
-		EloTicTacToe:     player.UserElos.TicTacToe.Elo,
+		Elo:              eloList,
 		TotalGamesPlayed: totalGames,
 		Matchlog:         matchlog,
 	}
