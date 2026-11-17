@@ -40,15 +40,17 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	selector := map[string]interface{}{
-		"game": gameID,
+	query := map[string]interface{}{
+		"selector": map[string]interface{}{
+			"game": gameID,
+		},
 	}
 
 	// Fetch all matches
 	matches := make([]MatchStats, 0)
 	wins := 0
 
-	rows := h.Statistikk.Find(r.Context(), selector)
+	rows := h.Statistikk.Find(r.Context(), query)
 	defer rows.Close()
 
 	for rows.Next() {
@@ -137,11 +139,13 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 
 // Removes finished games from matchlogg and moves it to statistikk db
 func (h *Handler) ArchiveMatch(ctx context.Context) error {
-	selector := map[string]interface{}{
-		"status": "finished",
+	query := map[string]interface{}{
+		"selector": map[string]interface{}{
+			"status": "finished",
+		},
 	}
 
-	rows := h.Matchlogg.Find(ctx, selector)
+	rows := h.Matchlogg.Find(ctx, query)
 	defer rows.Close()
 
 	for rows.Next() {

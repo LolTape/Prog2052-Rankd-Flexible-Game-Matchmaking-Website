@@ -65,7 +65,9 @@ func TestUserStatsFiltersMatchesAndCalculatesWinRate(t *testing.T) {
 			`{"_id":"active","game":"ticTacToe","players":["alice","george"],"winner":"player1","status":"active"}`,
 		)})
 	dbMock.ExpectFind().
-		WithQuery(map[string]interface{}{"game": "ticTacToe"}).
+		WithQuery(map[string]interface{}{
+			"selector": map[string]interface{}{"game": "ticTacToe"},
+		}).
 		WillReturn(rows)
 
 	handler := &Handler{
@@ -128,5 +130,21 @@ func TestUserStatsRequiresAuthenticatedSession(t *testing.T) {
 
 	if response.Code != http.StatusUnauthorized {
 		t.Fatalf("status = %d, want %d", response.Code, http.StatusUnauthorized)
+	}
+}
+
+func TestArchiveMatchUsesCouchDBSelector(t *testing.T) {
+	client, mock := mockdb.NewT(t)
+	dbMock := mock.NewDB()
+	mock.ExpectDB().WithName("matchlogg").WillReturn(dbMock)
+	dbMock.ExpectFind().
+		WithQuery(map[string]interface{}{
+			"selector": map[string]interface{}{"status": "finished"},
+		}).
+		WillReturn(mockdb.NewRows())
+
+	handler := &Handler{Matchlogg: client.DB("matchlogg")}
+	if err := handler.ArchiveMatch(context.Background()); err != nil {
+		t.Fatalf("ArchiveMatch returned an error: %v", err)
 	}
 }
