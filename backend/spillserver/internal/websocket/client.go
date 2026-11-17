@@ -94,12 +94,19 @@ func (c *Client) handleMatchResult(payload json.RawMessage) {
 		Users: c.manager.Users,
 	}
 
-	if err := updater.UpdateMatch(context.Background(), result); err != nil {
+	change, err := updater.UpdateMatch(context.Background(), result)
+	if err != nil {
 		log.Println("Elo update failed:", err)
+		return
 	}
 
+	result.Player1NewElo = change.Player1New
+	result.Player2NewElo = change.Player2New
+	result.Player1OldElo = change.Player1Old
+	result.Player2OldElo = change.Player2Old
+
 	// Mark the match finished in matchlogg
-	if err := c.manager.finishMatch(context.Background(), c.session.ID, result.Winner); err != nil {
+	if err := c.manager.finishMatch(context.Background(), c.session.ID, result); err != nil {
 		log.Println("could not mark match finished:", err)
 	}
 
