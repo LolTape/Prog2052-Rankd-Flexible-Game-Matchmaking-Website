@@ -34,6 +34,7 @@ func MainFunction(port string) {
 	users := client.DB("brukere")
 	sessions := client.DB("sessions")
 	matchlogg := client.DB("matchlogg")
+	statistikk := client.DB("statistikk")
 
 	authHandler := &auth.Handler{
 		Db:       users,
@@ -47,18 +48,23 @@ func MainFunction(port string) {
 	}
 
 	statsHandler := &stats.Handler{
-		Db:        users,
-		Sessions:  sessions,
+		Db:         users,
+		Sessions:   sessions,
 		Auth:      *authHandler,
-		Matchlogg: matchlogg,
+		Matchlogg:  matchlogg,
+		Statistikk: statistikk,
+		
 	}
 
 	gamesHandler := &games.Handler{
 		Db: client.DB(consts.GamesDB),
 	}
 
-	// Sletter expired sessionTokens
+	// Deletes expired sessionTokens
 	go authHandler.StartSessionCleanup(context.Background())
+
+	// Moves finished matches from matchlogg to statistikk database
+	go statsHandler.StartArchiveMatch(context.Background())
 
 	router := http.NewServeMux()
 
@@ -69,32 +75,6 @@ func MainFunction(port string) {
 	router.HandleFunc(consts.ME_PATH, authHandler.MeHandler)
 	router.HandleFunc(consts.REGISTER_PATH, authHandler.RegisterHandler)
 	router.HandleFunc(consts.STATS_PATH, statsHandler.UserStats)
-
-	// Setter de ulike directories slik at programmet kan finne fram de ressursene
-	// som trengs for å designe frontend
-	router.Handle("/css/",
-		http.StripPrefix("/css/",
-			http.FileServer(http.Dir("../frontend/css")),
-		),
-	)
-
-	router.Handle("/js/",
-		http.StripPrefix("/js/",
-			http.FileServer(http.Dir("../frontend/js")),
-		),
-	)
-
-	router.Handle("/assets/",
-		http.StripPrefix("/assets/",
-			http.FileServer(http.Dir("../frontend/assets")),
-		),
-	)
-
-	router.Handle("/frontend/",
-		http.StripPrefix("/frontend/",
-			http.FileServer(http.Dir("../frontend")),
-		),
-	)
 	router.HandleFunc(consts.GAMES_PATH, gamesHandler.GamesHandler)
 
 	log.Println("Starting server on port " + port + " ...")

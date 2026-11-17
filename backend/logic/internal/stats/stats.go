@@ -1,19 +1,24 @@
 package stats
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"log"
 	"logic/internal/auth"
 	"net/http"
+	"strings"
+	"time"
 
 	"github.com/go-kivik/kivik/v4"
 )
 
 type Handler struct {
-	Db        *kivik.DB
-	Sessions  *kivik.DB
-	Matchlogg *kivik.DB
-	Auth      auth.Handler
+	Db         *kivik.DB
+	Sessions   *kivik.DB
+	Matchlogg  *kivik.DB
+	Auth       auth.Handler
+	Statistikk *kivik.DB
 }
 
 func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
@@ -22,90 +27,86 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	playerID := r.URL.Query().Get("player_id")
-	if playerID == "" {
-		http.Error(w, "player_id is required", http.StatusBadRequest)
+	session, err := h.Auth.GetSession(r)
+	if err != nil {
+		http.Error(w, "Not authenticated", http.StatusUnauthorized)
+		return
+	}
+	playerID := session.Username
+
+	gameID := strings.TrimSpace(r.URL.Query().Get("game_id"))
+	if gameID == "" {
+		http.Error(w, "game_id is required", http.StatusBadRequest)
 		return
 	}
 
-	// Get player document
-	var player PlayerDocument
-	err := h.Db.Get(r.Context(), playerID).ScanDoc(&player)
-	if err != nil {
-		http.Error(w, "Player not found", http.StatusNotFound)
-		return
+	selector := map[string]interface{}{
+		"game": gameID,
 	}
 
 	// Fetch all matches
-	matchlog := []MatchLogg{}
+	matches := make([]MatchStats, 0)
 	wins := 0
-	rows := h.Matchlogg.AllDocs(r.Context(), kivik.IncludeDocs())
+
+	rows := h.Statistikk.Find(r.Context(), selector)
 	defer rows.Close()
 
 	for rows.Next() {
-		var match struct {
-			Game    string   `json:"game"`
-			Status  string   `json:"status"`
-			Players []string `json:"players"`
-			Winner  string   `json:"winner"`
-		}
+		var match Match
 
 		if err := rows.ScanDoc(&match); err != nil {
 			log.Println("Failed to scan match:", err)
+			http.Error(w, "Failed to read match history", http.StatusInternalServerError)
+			return
+		}
+
+		if match.Status != "finished" || len(match.Players) != 2 {
 			continue
 		}
 
-		if match.Status != "finished" {
-			continue
-		}
-
-		if len(match.Players) != 2 {
-			continue
-		}
-
-		// Check whether this player participated
-		involved := false
-		for _, p := range match.Players {
-			if p == playerID {
-				involved = true
+		playerIndex := -1
+		for i, id := range match.Players {
+			if id == playerID {
+				playerIndex = i
 				break
 			}
-		}
 
-		if !involved {
+		}
+		if playerIndex == -1 {
 			continue
 		}
 
-		// Resolve winner and loser
-		var winnerName string
-		var loserName string
+		result := ""
 
 		switch match.Winner {
 		case "player1":
-			winnerName = match.Players[0]
-			loserName = match.Players[1]
+			if playerIndex == 0 {
+				result = "win"
+				wins++
+			} else {
+				result = "loss"
+			}
 		case "player2":
-			winnerName = match.Players[1]
-			loserName = match.Players[0]
+
+			if playerIndex == 1 {
+				result = "win"
+				wins++
+			} else {
+				result = "loss"
+			}
+		case "draw":
+			result = "draw"
 		default:
+			log.Printf("Skipping match %s with unknown winner %q", match.ID, match.Winner)
 			continue
 		}
 
-		if winnerName == playerID {
-			wins++
-		}
+		matches = append(matches, MatchStats{
+			MatchID:  match.ID,
+			Opponent: match.Players[1-playerIndex],
+			Result:   result,
+		})
 
-		matchEntry := MatchLogg{
-			Game: match.Game,
-			Players: []MatchPlayer{
-				{Name: match.Players[0]},
-				{Name: match.Players[1]},
-			},
-			Winner: winnerName,
-			Loser:  loserName,
-		}
-
-		matchlog = append(matchlog, matchEntry)
 	}
 
 	if err := rows.Err(); err != nil {
@@ -114,32 +115,114 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	totalGames := len(matchlog)
+	totalGames := len(matches)
 
 	winrate := 0.0
 	if totalGames > 0 {
 		winrate = float64(wins) / float64(totalGames)
 	}
 
-	eloList := make([]EloList, 0, len(player.UserElos))
-
-	for game, stats := range player.UserElos {
-		eloList = append(eloList, EloList{
-			GameName:    game,
-			Elo:         stats.Elo,
-			GamesPlayed: stats.GamesPlayed,
-		})
-	}
-
 	response := StatsResponse{
-		Winrate:          winrate,
-		Elo:              eloList,
+		GameId:           gameID,
+		WinRate:          winrate,
 		TotalGamesPlayed: totalGames,
-		Matchlog:         matchlog,
+		Matches:          matches,
 	}
 
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(response); err != nil {
 		log.Println("Failed to encode stats response:", err)
+	}
+}
+
+// Removes finished games from matchlogg and moves it to statistikk db
+func (h *Handler) ArchiveMatch(ctx context.Context) error {
+	selector := map[string]interface{}{
+		"status": "finished",
+	}
+
+	rows := h.Matchlogg.Find(ctx, selector)
+	defer rows.Close()
+
+	for rows.Next() {
+		var match Match
+		if err := rows.ScanDoc(&match); err != nil {
+			return fmt.Errorf("scan finished match: %w", err)
+		}
+
+		if match.Status != "finished" {
+			continue
+		}
+
+		if err := h.SaveToStatistikk(ctx, match); err != nil {
+			return fmt.Errorf("save match %s to statistikk: %w", match.ID, err)
+		}
+		if err := h.DeleteFromMatchlog(ctx, match); err != nil {
+			return fmt.Errorf("delete match %s from matchlogg: %w", match.ID, err)
+		}
+		log.Println("Archived match: ", match.ID)
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("iterate through Matchlogg: %w", err)
+	}
+	return nil
+}
+
+// Helper function that saves a finished match to statistikk db
+func (h *Handler) SaveToStatistikk(ctx context.Context, match Match) error {
+	var archived Match
+	err := h.Statistikk.Get(ctx, match.ID).ScanDoc(&archived)
+	if err == nil {
+		return nil
+	}
+	if kivik.HTTPStatus(err) != http.StatusNotFound {
+		return fmt.Errorf("check archived match %s: %w", match.ID, err)
+	}
+
+	// A CouchDB revision is scoped to its database.
+	match.Rev = ""
+	if _, err := h.Statistikk.Put(ctx, match.ID, match); err != nil {
+		// Another archive attempt may have created the target after the lookup.
+		var archived Match
+		if getErr := h.Statistikk.Get(ctx, match.ID).ScanDoc(&archived); getErr == nil {
+			return nil
+		}
+		return fmt.Errorf("put archived match %s: %w", match.ID, err)
+	}
+
+	return nil
+}
+
+// Helper function that deletes a finished match from matchlogg
+func (h *Handler) DeleteFromMatchlog(ctx context.Context, match Match) error {
+	_, err := h.Matchlogg.Delete(ctx, match.ID, match.Rev)
+	if err != nil {
+		log.Println("Unable to delete match from Matchlogg", err)
+		return err
+	}
+
+	return nil
+}
+
+func (h *Handler) StartArchiveMatch(ctx context.Context) {
+	if err := h.ArchiveMatch(ctx); err != nil {
+		log.Println("Initial match archive failed:", err)
+	}
+
+	ticker := time.NewTicker(1 * time.Minute)
+	defer ticker.Stop()
+
+	// Vi bruker select siden vi skal bruke goroutine, for den sjekker
+	// om channels (ticker.C) er klar til å hente eller sende data
+	for {
+		select {
+		case <-ticker.C:
+			err := h.ArchiveMatch(ctx)
+			if err != nil {
+				log.Println("Archive moving form matchlogg to statistikk error: ", err)
+			}
+		case <-ctx.Done():
+			return
+		}
 	}
 }
