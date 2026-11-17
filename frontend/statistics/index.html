@@ -46,18 +46,23 @@
         <section class="statistics-container">
           <header class="statistics-header">
             <h1 id="selectedGame">Select a game</h1>
-
-            <div class="win-rate">
-              <span id="winRate">0%</span>
-              <p>Win Rate</p>
-              <p>Total games: <span id="gamesPlayed">0</span></p>
-            </div>
           </header>
+
+          <section class="statistics-summary" aria-label="Game statistics">
+            <article class="stat-card">
+              <h2>Win Rate</h2>
+              <p id="winRate" class="stat-value">0%</p>
+            </article>
+            <article class="stat-card">
+              <h2>Total Games</h2>
+              <p id="gamesPlayed" class="stat-value">0</p>
+            </article>
+          </section>
 
           <section class="statistics-grid">
             <section class="game-history">
               <h2>Match History</h2>
-              <div id="historyList"></div>
+              <div id="historyList" class="history-list"></div>
             </section>
           </section>
         </section>
