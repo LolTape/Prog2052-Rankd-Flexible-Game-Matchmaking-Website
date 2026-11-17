@@ -21,12 +21,14 @@ type Handler struct {
 	Statistikk *kivik.DB
 }
 
+// Returns a user's match history
 func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Invalid request method", http.StatusMethodNotAllowed)
 		return
 	}
 
+	// Get the current user's session
 	session, err := h.Auth.GetSession(r)
 	if err != nil {
 		http.Error(w, "Not authenticated", http.StatusUnauthorized)
@@ -40,6 +42,7 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// We use this query such that CouchDB can return all data containing the gameID
 	query := map[string]interface{}{
 		"selector": map[string]interface{}{
 			"game": gameID,
@@ -74,6 +77,8 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 			}
 
 		}
+
+		// Player is not yet found
 		if playerIndex == -1 {
 			continue
 		}
@@ -216,8 +221,8 @@ func (h *Handler) StartArchiveMatch(ctx context.Context) {
 	ticker := time.NewTicker(1 * time.Minute)
 	defer ticker.Stop()
 
-	// Vi bruker select siden vi skal bruke goroutine, for den sjekker
-	// om channels (ticker.C) er klar til å hente eller sende data
+	// We use select since we are using goroutine, as it checks if the
+	// channel (ticker.C) is ready to send or receive data
 	for {
 		select {
 		case <-ticker.C:

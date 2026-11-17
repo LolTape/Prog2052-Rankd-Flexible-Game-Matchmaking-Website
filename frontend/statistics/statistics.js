@@ -11,6 +11,7 @@ window.addEventListener("game-selected", (event) => {
 // Track the current gameID
 let selectedGameId = null;
 
+// Loads the statistics that is displayed.
 async function loadStatistics(gameId, gameName) {
     selectedGameId = gameId;
     const query = new URLSearchParams({ game_id: gameId})
@@ -48,6 +49,7 @@ async function loadStatistics(gameId, gameName) {
     }
 }
 
+// Updates statistics based on new received data
 function updateStatistics(data, gameName) {
     // Add game name
     selectedGame.textContent = gameName;
@@ -60,6 +62,7 @@ function updateStatistics(data, gameName) {
     updateHistory(data.matches);
 }
 
+// Updates history in case a new match has been added
 function updateHistory(history) {
     historyList.replaceChildren();
 
