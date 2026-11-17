@@ -1,0 +1,50 @@
+.statistics-container {
+    width: 100%;
+    padding: 24px;
+    box-sizing: border-box;
+}
+
+.statistics-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+}
+
+.statistics-header h1 {
+    margin: 0;
+}
+
+.win-rate {
+    text-align: right;
+}
+
+.win-rate span {
+    font-size: 32px;
+    font-weight: bold;
+}
+
+.win-rate p {
+    margin: 4px 0;
+}
+
+.statistics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.game-history {
+    margin-top: 35px;
+}
+
+.history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    background: #f2f2f2;
+}
+

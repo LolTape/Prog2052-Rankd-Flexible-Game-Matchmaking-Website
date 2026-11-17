@@ -69,7 +69,17 @@ function selectGame(id) {
     heading.textContent = game.name;
     const description = document.createElement("p");
     description.textContent = game.description;
-    mainContent.replaceChildren(heading, description);
+    if (document.body.dataset.page === "statistics") {
+        window.dispatchEvent(new CustomEvent("game-selected", {
+            detail: { gameId: game.id, gameName: game.name }
+        }));
+    } else {
+        const heading = document.createElement("h1");
+        heading.textContent = game.name;
+        const description = document.createElement("p");
+        description.textContent = game.description;
+        mainContent.replaceChildren(heading, description);
+}
 }
 
 // One listener on the list instead of one per game, so it keeps working
