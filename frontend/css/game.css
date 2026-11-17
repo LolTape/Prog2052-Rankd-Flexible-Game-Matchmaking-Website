@@ -54,6 +54,10 @@ footer {
     color: #263445;
 }
 
+body.darkmode #game-status {
+    color: #FFFFFF;
+}
+
 .left-game-footer {
     font-size: 11px;
     color:#A8B6C6;

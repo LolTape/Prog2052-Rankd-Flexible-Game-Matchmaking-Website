@@ -76,7 +76,7 @@ export function mount(ctx) {
             return;
         }
 
-        // TODO: Legg til funksjonalitet for muligens rematch?
+        // TODO: Legg til funksjonalitet for muligens rematch? Nei, endre rematch knappen til en home knapp
 
         cells[index].textContent = mark;
 

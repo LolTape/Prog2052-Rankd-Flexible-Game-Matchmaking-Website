@@ -1,1 +1,111 @@
-To be filled
+# rankd
+
+---
+
+TODO: Linke til andre readmes hvor vi forklarer hvordan vi spinner opp serverene og forklare andre ting som må forklares.
+
+## How to add games
+
+A game is two frontend files plus one document in the `games` database. Battleship is used as the example.
+
+### 1. Game module: `frontend/js/game/battleship.js`
+
+Export a `mount(ctx)` function. It draws the game into `ctx.root` and returns the handlers it needs (all optional):
+
+```js
+export function mount(ctx) {
+    ctx.root.innerHTML = `...boards...`;
+
+    return {
+        onReady({ playerIndex, username, opponent }) {}, // both players connected
+        onGameMessage(payload) {},                       // opponent sent a game.message
+        onTurnTimeout({ mine }) {},                      // the move timer ran out
+        onGameOver() {},                                 // the server ended the match
+        onOpponentDisconnected() {},
+        onRematch() {}
+    };
+}
+```
+
+`ctx` is the only thing a game uses to talk to the page and the server:
+
+| |                                                                                   |
+|---|-----------------------------------------------------------------------------------|
+| `ctx.send(message)` | Send to the server, `{ type: "game.message", payload: { action: "fire", cell } }` |
+| `ctx.setStatus(text)` | Text in the status line                                                           |
+| `ctx.setPlayers(a, b)` | Names above the board                                                             |
+| `ctx.startTurn(mine, seconds?)` | Restart the move timer; `mine` is true on this player's turn                      |
+| `ctx.stopTimer()` | Stop the timer when the game is decided                                           |
+| `ctx.gameId`, `ctx.sessionId` | The game id and the match id                                                      |
+
+The game server only relays `game.message` between the two players, so it does not check if the messages are correct or legal. When the game is won, the winner reports it:
+
+```js
+ctx.send({
+    type: "match_result",
+    payload: { type: ctx.gameId, winner: "player1", player1: nameOfPlayer0, player2: nameOfPlayer1 }
+});
+```
+
+`winner` is `"player1"`, `"player2"` or `"draw"`.
+
+### 2. Stylesheet: `frontend/css/battleship.css`
+
+Loaded automatically when we are redirected to the games page. It must have the same file name as the module.
+
+### 3. Database document in `games`
+
+```json
+{
+  "_id": "battleship",
+  "name": "Battleship",
+  "description": "Find and sink your opponent's fleet.",
+  "module": "battleship",
+  "turnSeconds": 30,
+  "order": 2
+}
+```
+
+- `_id` is the game id used in the queue, Elo and match results.
+- `module` is the file name from steps 1 and 2, without extension. Lowercase letters, digits and hyphens only. Without a module the game will be listed as "Coming soon".
+- `turnSeconds` is the time per move. You can leave it out for no timer.
+- `order` is the position in the game selector, lowest first. Here battleship will have position two since the only other games is tic tac toe with position one. If you give it the same position as another game, they will be sorted alphabetically. 
+
+### 4. Docker images and routing with `config/servers`
+
+Spin up docker images for a game server and matchmaker for the game and add them to `config/servers`
+
+First choose ports to use, for battleship we are using 9090. Spin up the docker images using this port and sett the `game` environmental variable to the games module name.
+
+Then insert this into the server list:
+
+```json
+{
+  "_id": "servers",
+  "_rev": "5-cdf22d6a3a024a96d6a63456a4b6f24c",
+  "routers": [
+    "192.168.0.115:8080"
+  ],
+  "matchmaker": [
+    "192.168.0.191:8080",
+    "192.168.0.191:9090"    <---
+  ],
+  "matchmakertype": [
+    "ticTacToe",
+    "battleship"            <---
+  ],
+  "spillserver": [
+    "192.168.0.10:8080",
+    "192.168.0.10:9090"     <---
+  ],
+  "spillservertype": [
+    "ticTacToe",
+    "battleship"            <---
+  ],
+  "logikk": [
+    "192.168.0.13:8080"
+  ]
+}
+```
+
+Here wwe change four fields. We insert the ip address into the matchmaker and game server fields, and then we tell the router/matchmaker what the server is in the type fields, this has to be at the same index as the ip. We use a games id to tell the type. 
