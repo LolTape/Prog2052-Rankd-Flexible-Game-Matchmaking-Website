@@ -112,6 +112,10 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 			MatchID:  match.ID,
 			Opponent: match.Players[1-playerIndex],
 			Result:   result,
+			Player1NewElo: match.Player1NewElo,
+			Player1OldElo: match.Player1OldElo,
+			Player2NewElo: match.Player2NewElo,
+			Player2OldElo: match.Player2OldElo,
 		})
 
 	}

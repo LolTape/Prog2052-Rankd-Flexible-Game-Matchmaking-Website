@@ -9,8 +9,8 @@ type MatchResult struct {
 	Winner        string `json:"winner"` // "player1", "player2" eller "draw"
 	Player1       string `json:"player1"`
 	Player2       string `json:"player2"`
-	Player1NewElo int    `json:"player1Elo"`
-	Player2NewElo int    `json:"player2Elo"`
+	Player1NewElo int    `json:"player1NewElo"`
+	Player2NewElo int    `json:"player2NewElo"`
 	Player1OldElo int    `json:"player1OldElo"`
 	Player2OldElo int    `json:"player2OldElo"`
 }
