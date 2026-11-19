@@ -5,11 +5,19 @@ const historyList = document.getElementById("historyList");
 
 window.addEventListener("game-selected", (event) => {
     const {gameId, gameName} = event.detail;
-    loadStatistics(gameId, gameName);
+
+    selectedGameId = gameId;
+    selectedGameName = gameName;
+
+    clearTimeout(refreshTimer);
+    refreshSelectedStatistics();
+    // loadStatistics(gameId, gameName);
 });
 
 // Track the current gameID
 let selectedGameId = null;
+let refreshTimer = null;
+let selectedGameName = null;
 
 // Loads the statistics that is displayed.
 async function loadStatistics(gameId, gameName) {
@@ -49,17 +57,23 @@ async function loadStatistics(gameId, gameName) {
     }
 }
 
-// Updates statistics based on new received data
-function updateStatistics(data, gameName) {
-    // Add game name
-    selectedGame.textContent = gameName;
+// Refreshes statistics for the user every 15 seconds.
+async function refreshSelectedStatistics() {
+    const gameId = selectedGameId;
+    const gameName = selectedGameName;
 
-    winRate.textContent = `${(data.winRate * 100).toFixed(1)}%`;
+    if (!gameId) {
+        console.log("Game ID does not exist");
+        return;
+    }
 
-    totalGamesPlayed.textContent = data.totalGamesPlayed;    
+    if (!document.hidden) {
+        await loadStatistics(gameId, gameName);
+    }
 
-    // The history between the players (matchlog in our case)
-    updateHistory(data.matches);
+    if (selectedGameId === gameId) {
+        refreshTimer = setTimeout(refreshSelectedStatistics, 15000);
+    }
 }
 
 // Updates history in case a new match has been added
@@ -85,6 +99,19 @@ function updateHistory(history) {
         item.append(opponent, result);
         historyList.appendChild(item);
     });
+}
+
+// Updates statistics based on new received data
+function updateStatistics(data, gameName) {
+    // Add game name
+    selectedGame.textContent = gameName;
+
+    winRate.textContent = `${(data.winRate * 100).toFixed(1)}%`;
+
+    totalGamesPlayed.textContent = data.totalGamesPlayed;    
+
+    // The history between the players (matchlog in our case)
+    updateHistory(data.matches);
 }
 
 // TODO: Add the game based on the sidebar
