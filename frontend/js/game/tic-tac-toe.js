@@ -35,6 +35,19 @@ export function mount(ctx) {
     let mePlayer;
     let opponent;
 
+
+    function updateTurn() {
+    const mine = currentPlayer === myMark;
+
+    ctx.setStatus(
+        mine
+            ? `YOUR TURN — play ${myMark}`
+            : `OPPONENT'S TURN — you are ${myMark}`
+    );
+
+    ctx.startTurn(mine);
+    }
+
     function checkWins() {
         for (const [a, b, c] of wins) {
             if (cells[a].textContent !== "" &&
@@ -103,7 +116,7 @@ export function mount(ctx) {
         }
 
         currentPlayer = currentPlayer === "X" ? "O" : "X";
-        ctx.startTurn(currentPlayer === myMark);
+        updateTurn();
     }
 
     cells.forEach((cell, index) => {
@@ -145,8 +158,7 @@ export function mount(ctx) {
                 opponent
             });
 
-            ctx.setStatus(`You are ${myMark}`);
-            ctx.startTurn(currentPlayer === myMark);
+            updateTurn();
         },
 
         // Running out of time loses the game. Like a normal win, the winner
@@ -190,4 +202,6 @@ export function mount(ctx) {
             resultShown = false;
         }
     };
+
+
 }
