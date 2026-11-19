@@ -1,5 +1,6 @@
-import { searchForMatch } from "./queue.js";
 import { loadGames } from "./game/registry.js";
+import { inQueue, searchForMatch } from "./queue.js";
+
 
 const gameList = document.querySelector("#game-list");
 const mainContent = document.querySelector("#mainContent");
@@ -60,7 +61,7 @@ function selectGame(id) {
     });
 
     // A game without a game page can be looked at, but not queued for
-    matchingButton.disabled = !game.playable;
+    matchingButton.disabled = !game.playable && !inQueue();
 
     updateSelectedGameElo(game);
 
