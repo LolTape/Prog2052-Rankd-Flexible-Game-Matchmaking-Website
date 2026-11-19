@@ -4,6 +4,7 @@
 // game module picked by the ?game= URL parameter.
 import { connect, sendMessage, onMessage } from "../websocket.js";
 import { getGame } from "./registry.js";
+import { HTTP_UNAUTHORIZED } from "../http_status.js";
 
 const params = new URLSearchParams(window.location.search);
 const sessionId = params.get("sessionId");
@@ -192,7 +193,7 @@ async function connectToSession() {
         credentials: "same-origin"
     });
 
-    if (response.status === 401) {
+    if (response.status === HTTP_UNAUTHORIZED) {
         window.location.href = "/login/";
         return;
     }

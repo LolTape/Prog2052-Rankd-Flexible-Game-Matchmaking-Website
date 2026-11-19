@@ -11,6 +11,9 @@
 //   turnSeconds - how long a player has to make a move (optional, no timer without it)
 
 // AI was used to help generate this check, which is to make sure only safe stuff is passed along and not anything harmful like scripts or links.
+
+import { HTTP_UNAUTHORIZED } from "../http_status.js";
+
 const MODULE_NAME = /^[a-z0-9][a-z0-9-]*$/;
 
 let gamesPromise = null;
@@ -39,7 +42,7 @@ async function fetchGames() {
         credentials: "same-origin"
     });
 
-    if (response.status === 401) {
+    if (response.status === HTTP_UNAUTHORIZED) {
         window.location.href = "/login/";
         return [];
     }
