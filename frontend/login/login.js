@@ -1,3 +1,4 @@
+import { HTTP_UNAUTHORIZED } from "./http_status.js";
 
 const loginButton = document.getElementById("login-button");
 const registerButton = document.getElementById("register-button");
@@ -17,7 +18,6 @@ const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 20;
 
 // Feilmeldinger til brukeren
-const HTTP_BAD_REQUEST = 400;
 const MAX_ERROR_MESSAGE_LENGTH = 200;
 
 // Bytter til login hvis man skal logge inn
