@@ -21,6 +21,8 @@ type Handler struct {
 	Statistikk *kivik.DB
 }
 
+const statsPageSize = 100
+
 // Returns a user's match history
 func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
@@ -42,73 +44,73 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// We use this query such that CouchDB can return all data containing the gameID
-	query := map[string]interface{}{
-		"selector": map[string]interface{}{
-			"game": gameID,
-		},
-	}
-
 	// Fetch all matches
 	matches := make([]MatchStats, 0)
 	wins := 0
-
-	rows := h.Statistikk.Find(r.Context(), query)
-	defer rows.Close()
-
-	for rows.Next() {
-		var match Match
-
-		if err := rows.ScanDoc(&match); err != nil {
-			log.Println("Failed to scan match:", err)
-			http.Error(w, "Failed to read match history", http.StatusInternalServerError)
-			return
+	bookmark := ""
+	for {
+		// We use this query such that CouchDB can return all data containing the gameID
+		query := map[string]interface{}{
+			"selector": map[string]interface{}{
+				"game": gameID,
+			},
+			"limit": statsPageSize,
+		}
+		if bookmark != "" {
+			query["bookmark"] = bookmark
 		}
 
-		if match.Status != "finished" || len(match.Players) != 2 {
-			continue
-		}
-
-		playerIndex := -1
-		for i, id := range match.Players {
-			if id == playerID {
-				playerIndex = i
-				break
+		rows := h.Statistikk.Find(r.Context(), query)
+		pageCount := 0
+		for rows.Next() {
+			pageCount++
+			var match Match
+			if err := rows.ScanDoc(&match); err != nil {
+				rows.Close()
+				log.Println("Failed to scan match:", err)
+				http.Error(w, "Failed to read match history", http.StatusInternalServerError)
+				return
 			}
 
-		}
-
-		// Player is not yet found
-		if playerIndex == -1 {
-			continue
-		}
-
-		result := ""
-
-		switch match.Winner {
-		case "player1":
-			if playerIndex == 0 {
-				result = "win"
-				wins++
-			} else {
-				result = "loss"
+			if match.Status != "finished" || len(match.Players) != 2 {
+				continue
 			}
-		case "player2":
-
-			if playerIndex == 1 {
-				result = "win"
-				wins++
-			} else {
-				result = "loss"
+			playerIndex := -1
+			for i, id := range match.Players {
+				if id == playerID {
+					playerIndex = i
+					break
+				}
 			}
-		case "draw":
-			result = "draw"
-		default:
-			log.Printf("Skipping match %s with unknown winner %q", match.ID, match.Winner)
-			continue
-		}
+			// Player is not yet found
+			if playerIndex == -1 {
+				continue
+			}
 
-		matches = append(matches, MatchStats{
+			result := ""
+			switch match.Winner {
+			case "player1":
+				if playerIndex == 0 {
+					result = "win"
+					wins++
+				} else {
+					result = "loss"
+				}
+			case "player2":
+				if playerIndex == 1 {
+					result = "win"
+					wins++
+				} else {
+					result = "loss"
+				}
+			case "draw":
+				result = "draw"
+			default:
+				log.Printf("Skipping match %s with unknown winner %q", match.ID, match.Winner)
+				continue
+			}
+		
+			matches = append(matches, MatchStats{
 			MatchID:  match.ID,
 			Opponent: match.Players[1-playerIndex],
 			Result:   result,
@@ -117,13 +119,31 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 			Player2NewElo: match.Player2NewElo,
 			Player2OldElo: match.Player2OldElo,
 		})
-
 	}
 
-	if err := rows.Err(); err != nil {
-		log.Println("Failed to retrieve matches:", err)
-		http.Error(w, "Failed to retrieve matches", http.StatusInternalServerError)
-		return
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			log.Println("Failed to retrieve matches:", err)
+			http.Error(w, "Failed to retrieve matches", http.StatusInternalServerError)
+			return
+		}
+
+		if pageCount < statsPageSize {
+			break
+		}
+
+		metadata, err := rows.Metadata()
+		if err != nil {
+			log.Println("Failed to retrieve match query metadata:", err)
+			http.Error(w, "Failed to retrieve matches", http.StatusInternalServerError)
+			return
+		}
+		if metadata.Bookmark == "" || metadata.Bookmark == bookmark {
+			log.Println("CouchDB did not provide a new bookmark for the next statistics page")
+			http.Error(w, "Failed to retrieve all matches", http.StatusInternalServerError)
+			return
+		}
+		bookmark = metadata.Bookmark
 	}
 
 	totalGames := len(matches)
