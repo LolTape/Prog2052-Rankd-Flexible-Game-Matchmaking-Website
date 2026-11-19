@@ -75,8 +75,12 @@ func (h *Handler) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	rev, err := h.Db.Put(context.TODO(), user.Username, user)
 
 	if err != nil {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		if kivik.HTTPStatus(err) == http.StatusConflict {
+			http.Error(w, "Username already exists", http.StatusBadRequest)
+			return
+		}
 		log.Println("Unable to register to database: ", err)
+		http.Error(w, "Invalid request body", http.StatusInternalServerError)
 		return
 	}
 
