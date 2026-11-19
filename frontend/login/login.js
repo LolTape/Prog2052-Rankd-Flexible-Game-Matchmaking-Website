@@ -1,4 +1,4 @@
-import { HTTP_UNAUTHORIZED } from "./http_status.js";
+import {HTTP_BAD_REQUEST} from "../js/http_status.js";
 
 const loginButton = document.getElementById("login-button");
 const registerButton = document.getElementById("register-button");
@@ -13,9 +13,6 @@ const openTermsButton = document.getElementById("open-terms");
 const closeTermsButton = document.getElementById("close-terms");
 const acceptTermsButton = document.getElementById("accept-terms");
 const declineTermsButton = document.getElementById("decline-terms");
-
-const MIN_PASSWORD_LENGTH = 8;
-const MAX_PASSWORD_LENGTH = 20;
 
 // Feilmeldinger til brukeren
 const MAX_ERROR_MESSAGE_LENGTH = 200;
@@ -133,6 +130,9 @@ registerForm.addEventListener("submit", async (event) => {
         if (response.ok) {
             // Logger inn automatisk etter registrering
             await loginRequest(registerUsername, registerPassword);
+        } else if (response.status === HTTP_BAD_REQUEST) {
+            const reason = (await response.text()).trim();
+            alert(reason !== "" && reason.length <= MAX_ERROR_MESSAGE_LENGTH ? reason : "Could not create user");
         } else {
             alert("Could not create user");
         }
