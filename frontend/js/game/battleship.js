@@ -329,6 +329,7 @@ export function mount(ctx) {
         myTurn = false;
         enemyGrid.classList.remove("my-turn");
         ctx.stopTimer();
+        ctx.showHomeButton();
         if (statusText) {
             ctx.setStatus(statusText);
         }

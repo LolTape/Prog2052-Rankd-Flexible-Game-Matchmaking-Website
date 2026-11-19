@@ -89,11 +89,20 @@ body.darkmode #game-status {
 }
 
 
-#rematch-button {
+#home-button {
+    display: inline-block;
     background-color:#FF7A45;
     border: 1px solid #55677B;
     border-radius: 6px;
-    padding: 5px 12px;
+    padding: 8px 20px;
+    color: #000000;
+    font-size: 16px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+#home-button[hidden] {
+    display: none;
 }
 
 .status-option {
