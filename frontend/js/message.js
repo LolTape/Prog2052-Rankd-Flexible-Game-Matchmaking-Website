@@ -5,8 +5,17 @@ const messageBox = document.getElementById("message-box");
 const chat = document.querySelector(".chatbar-scroll");
 const chatForm = document.getElementById("chat-form")
 
+function escapeHTML(text) {
+    return text
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&#34;")
+        .replaceAll("'", "&#39;");
+}
+
 // Displays a new message on the chatbox
-function displayMessage(username, text) {
+function displayMessage(username, escapedText) {
     const message = document.createElement("div");
     message.classList.add("message");
 
@@ -17,7 +26,8 @@ function displayMessage(username, text) {
     messageText.classList.add("message-text");
 
     messageUser.textContent = username;
-    messageText.textContent = text;
+    messageText.innerHTML = escapedText;
+    // textContent is user side escaping, we have swapped to escaping on the server so we now use innerHTML instead
 
     message.appendChild(messageUser);
     message.appendChild(messageText);
@@ -44,7 +54,7 @@ function handleSendMessage(event) {
             }
         });
 
-        displayMessage(localPlayerID, text);
+        displayMessage(localPlayerID, escapeHTML(text));
 
         // Empty the box after message is sent
         messageBox.value = "";

@@ -308,8 +308,18 @@ func (m *Manager) handleMessage(c *Client, data []byte) {
 		}
 		m.joinSession(c, msg.Game)
 
-	case "game.message", "chat.message":
+	case "chat.message":
+		escaped, err := escapeChatPayload(msg.Payload)
+		if err != nil {
+			log.Println("invalid chat payload: ", err)
+			return
+		}
+		msg.Payload = escaped
 		m.relay(c, msg)
+
+	case "game.message":
+		m.relay(c, msg)
+
 	case "player.register":
 		if msg.PlayerID == "" {
 			return
@@ -317,6 +327,7 @@ func (m *Manager) handleMessage(c *Client, data []byte) {
 		if !m.registerPlayer(c, msg.PlayerID) {
 			log.Println("Player registration rejected")
 		}
+		
 	default:
 		log.Println("Unknown message type: ", msg.Type)
 	}
