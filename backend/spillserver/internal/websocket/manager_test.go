@@ -214,3 +214,40 @@ func TestWaitForSessionRejectsNonPlayerImmediately(t *testing.T) {
 		t.Errorf("non-player result = (%d, %q)", status, message)
 	}
 }
+
+// TestChatMessageIsHTMLEscaped ensures chat text cannot inject markup into the opponent's message box.
+func TestChatMessageIsHTMLEscaped(t *testing.T) {
+	manager := NewManager(nil, nil)
+	alice := newTestClient("alice-client")
+	bob := newTestClient("bob-client")
+	session := &Session{ID: "match-1", Players: [2]*Client{alice, bob}, Started: true}
+	alice.session, alice.playerIndex = session, 0
+	bob.session, bob.playerIndex = session, 1
+	manager.clients[alice] = true
+	manager.clients[bob] = true
+	manager.session[session.ID] = session
+
+	manager.handleMessage(alice, []byte(
+		`{"type":"chat.message","payload":{"text":"<script>alert('x')</script>","meta":["<img src=x onerror=alert(1)>",7]}}`))
+
+	relayed := readQueuedMessage(t, bob)
+	var payload struct {
+		Text string `json:"text"`
+		Meta []any  `json:"meta"`
+	}
+	if err := json.Unmarshal(relayed.Payload, &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload.Text != "&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;" {
+		t.Errorf("text = %q", payload.Text)
+	}
+	if payload.Meta[0] != "&lt;img src=x onerror=alert(1)&gt;" || payload.Meta[1] != float64(7) {
+		t.Errorf("meta = %v", payload.Meta)
+	}
+
+	// A plain string payload is escaped too, and broken payloads are dropped.
+	manager.handleMessage(alice, []byte(`{"type":"chat.message","payload":"<b>hi</b>"}`))
+	if got := string(readQueuedMessage(t, bob).Payload); strings.Contains(got, "<") || !strings.Contains(got, "lt;b") {
+		t.Errorf("string payload = %s", got)
+	}
+}

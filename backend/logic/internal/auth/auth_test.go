@@ -49,12 +49,12 @@ func putSession(t *testing.T, db *kivik.DB, session Session) {
 	}
 }
 
-// TestRegisterHandlerCreatesHashedUserWithStartingElos checks the persisted 
+// TestRegisterHandlerCreatesHashedUserWithStartingElos checks the persisted
 // account defaults and duplicate handling.
 func TestRegisterHandlerCreatesHashedUserWithStartingElos(t *testing.T) {
 	handler := newMemoryHandler(t)
 	request := httptest.NewRequest(http.MethodPost, consts.REGISTER_PATH,
-		strings.NewReader(`{"username":"  alice  ","password":"secret"}`))
+		strings.NewReader(`{"username":"  alice  ","password":"secret123"}`))
 	response := httptest.NewRecorder()
 
 	handler.RegisterHandler(response, request)
@@ -70,10 +70,10 @@ func TestRegisterHandlerCreatesHashedUserWithStartingElos(t *testing.T) {
 	if user.Username != "alice" {
 		t.Errorf("expected trimmed username %q, got %q", "alice", user.Username)
 	}
-	if user.Password == "secret" {
+	if user.Password == "secret123" {
 		t.Fatal("password was stored in plaintext")
 	}
-	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte("secret")); err != nil {
+	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte("secret123")); err != nil {
 		t.Errorf("stored password hash does not match submitted password: %v", err)
 	}
 	for name, elo := range map[string]GameElo{
@@ -87,7 +87,7 @@ func TestRegisterHandlerCreatesHashedUserWithStartingElos(t *testing.T) {
 
 	response = httptest.NewRecorder()
 	handler.RegisterHandler(response, httptest.NewRequest(http.MethodPost, consts.REGISTER_PATH,
-		strings.NewReader(`{"username":"alice","password":"another"}`)))
+		strings.NewReader(`{"username":"alice","password":"another123"}`)))
 	if response.Code != http.StatusBadRequest {
 		t.Errorf("expected duplicate username status %d, got %d", http.StatusBadRequest, response.Code)
 	}
@@ -103,7 +103,7 @@ func TestRegisterHandlerRejectsInvalidRequests(t *testing.T) {
 	}{
 		{name: "unsupported method", method: http.MethodGet, body: `{}`, want: http.StatusMethodNotAllowed},
 		{name: "invalid JSON", method: http.MethodPost, body: `{`, want: http.StatusBadRequest},
-		{name: "blank username", method: http.MethodPost, body: `{"username":"  ","password":"secret"}`, want: http.StatusBadRequest},
+		{name: "blank username", method: http.MethodPost, body: `{"username":"  ","password":"secret123"}`, want: http.StatusBadRequest},
 	}
 
 	for _, test := range tests {
@@ -118,11 +118,11 @@ func TestRegisterHandlerRejectsInvalidRequests(t *testing.T) {
 	}
 }
 
-// TestLoginHandlerCreatesSessionAndCookie checks that successful 
+// TestLoginHandlerCreatesSessionAndCookie checks that successful
 // login persists a session and sets its cookie.
 func TestLoginHandlerCreatesSessionAndCookie(t *testing.T) {
 	handler := newMemoryHandler(t)
-	hash, err := bcrypt.GenerateFromPassword([]byte("secret"), bcrypt.DefaultCost)
+	hash, err := bcrypt.GenerateFromPassword([]byte("secret123"), bcrypt.DefaultCost)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,7 +132,7 @@ func TestLoginHandlerCreatesSessionAndCookie(t *testing.T) {
 
 	start := time.Now()
 	request := httptest.NewRequest(http.MethodPost, consts.LOGIN_PATH,
-		strings.NewReader(`{"username":" alice ","password":"secret"}`))
+		strings.NewReader(`{"username":" alice ","password":"secret123"}`))
 	response := httptest.NewRecorder()
 	handler.LoginHandler(response, request)
 
@@ -166,11 +166,11 @@ func TestLoginHandlerCreatesSessionAndCookie(t *testing.T) {
 	}
 }
 
-// TestLoginHandlerRejectsInvalidRequestsAndCredentials ensures failed 
+// TestLoginHandlerRejectsInvalidRequestsAndCredentials ensures failed
 // logins do not issue cookies.
 func TestLoginHandlerRejectsInvalidRequestsAndCredentials(t *testing.T) {
 	handler := newMemoryHandler(t)
-	hash, err := bcrypt.GenerateFromPassword([]byte("secret"), bcrypt.DefaultCost)
+	hash, err := bcrypt.GenerateFromPassword([]byte("secret123"), bcrypt.DefaultCost)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,8 +186,8 @@ func TestLoginHandlerRejectsInvalidRequestsAndCredentials(t *testing.T) {
 	}{
 		{name: "unsupported method", method: http.MethodPut, body: `{}`, want: http.StatusMethodNotAllowed},
 		{name: "invalid JSON", method: http.MethodPost, body: `{`, want: http.StatusBadRequest},
-		{name: "blank username", method: http.MethodPost, body: `{"username":" ","password":"secret"}`, want: http.StatusBadRequest},
-		{name: "unknown username", method: http.MethodPost, body: `{"username":"missing","password":"secret"}`, want: http.StatusNotAcceptable},
+		{name: "blank username", method: http.MethodPost, body: `{"username":" ","password":"secret123"}`, want: http.StatusBadRequest},
+		{name: "unknown username", method: http.MethodPost, body: `{"username":"missing","password":"secret123"}`, want: http.StatusNotAcceptable},
 		{name: "wrong password", method: http.MethodPost, body: `{"username":"alice","password":"wrong"}`, want: http.StatusUnauthorized},
 	}
 
@@ -205,7 +205,7 @@ func TestLoginHandlerRejectsInvalidRequestsAndCredentials(t *testing.T) {
 	}
 }
 
-// TestGetSessionHandlesMissingValidAndExpiredSessions checks cookie 
+// TestGetSessionHandlesMissingValidAndExpiredSessions checks cookie
 // lookup and expired-session deletion.
 func TestGetSessionHandlesMissingValidAndExpiredSessions(t *testing.T) {
 	handler := newMemoryHandler(t)
@@ -275,7 +275,7 @@ func TestMeHandlerReturnsCurrentProfile(t *testing.T) {
 	}
 }
 
-// TestMeHandlerRejectsUnauthenticatedRequests covers invalid sessions and 
+// TestMeHandlerRejectsUnauthenticatedRequests covers invalid sessions and
 // sessions without a matching user.
 func TestMeHandlerRejectsUnauthenticatedRequests(t *testing.T) {
 	handler := newMemoryHandler(t)
@@ -335,7 +335,7 @@ func TestLogoutHandlerDeletesSessionAndClearsCookie(t *testing.T) {
 	}
 }
 
-// TestLogoutHandlerRejectsMethodAndRedirectsWithoutCookie checks logout's 
+// TestLogoutHandlerRejectsMethodAndRedirectsWithoutCookie checks logout's
 // method and missing-cookie behavior.
 func TestLogoutHandlerRejectsMethodAndRedirectsWithoutCookie(t *testing.T) {
 	handler := newMemoryHandler(t)
@@ -353,7 +353,7 @@ func TestLogoutHandlerRejectsMethodAndRedirectsWithoutCookie(t *testing.T) {
 	}
 }
 
-// TestDeleteExpiredSessionsDeletesOnlyExpiredDocuments verifies cleanup 
+// TestDeleteExpiredSessionsDeletesOnlyExpiredDocuments verifies cleanup
 // preserves active sessions.
 func TestDeleteExpiredSessionsDeletesOnlyExpiredDocuments(t *testing.T) {
 	client, mock := mockdb.NewT(t)
@@ -385,7 +385,7 @@ func TestDeleteExpiredSessionsDeletesOnlyExpiredDocuments(t *testing.T) {
 	}
 }
 
-// TestDeleteExpiredSessionsReturnsScanErrors ensures malformed documents 
+// TestDeleteExpiredSessionsReturnsScanErrors ensures malformed documents
 // stop cleanup with an error.
 func TestDeleteExpiredSessionsReturnsScanErrors(t *testing.T) {
 	client, mock := mockdb.NewT(t)

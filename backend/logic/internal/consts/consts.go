@@ -26,3 +26,15 @@ const (
 const (
 	GamesDB = "games"
 )
+
+// Username and password lenghts
+const (
+	MinUsernameLength = 3
+	MaxUsernameLength = 20
+
+	MinPasswordLength = 8
+	MaxPasswordLength = 20
+
+	// bcrypt only accepts passwords up to 72 bytes and returns an error for anything longer.
+	MaxPasswordBytes = 72
+)

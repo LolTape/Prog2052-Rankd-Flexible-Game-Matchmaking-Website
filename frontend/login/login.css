@@ -326,3 +326,12 @@ input:focus-visible {
 .terms-modal.hidden {
     display: none;
 }
+
+.field-hint {
+    align-self: flex-start;
+    margin-top: -4px;
+
+    color: #FFFFFF;
+    font-size: 12px;
+    line-height: 1.5;
+}
