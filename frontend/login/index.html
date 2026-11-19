@@ -21,25 +21,115 @@
         </div>
     
         <form id="login-form" class="auth-form">
-            <label for="username">Username</label>
+            <label for="login-username">Username</label>
             <input type="text" name="Username" id="login-username">
             
-            <label for="password">Password</label>
+            <label for="login-password">Password</label>
             <input type="password" name="Password" id="login-password">
 
             <button type="submit">Log In</button>
         </form>
 
         <form id="register-form" class="auth-form hidden">
-            <label for="username">Username</label>
+            <label for="register-username">Username</label>
             <input type="text" name="Username" id="register-username">
             
-            <label for="password">Password</label>
+            <label for="register-password">Password</label>
             <input type="password" name="Password" id="register-password">
+
+        <div class="terms-section">
+            <button type="button" id="open-terms" class="terms-link">
+                Terms of Service and Privacy Notice
+            </button>
+
+            <label for="terms-consent" class="terms-checkbox">
+                <input type="checkbox" id="terms-consent" required>
+                <span>
+                    I have read and accept the Terms of Service and acknowledge the Privacy Notice.
+                </span>
+            </label>
+        </div>
 
             <button type="submit">Register</button>
         </form>
     </div>
+
+     <div id="terms-modal" class="terms-modal hidden">
+        <div class="terms-modal-content">
+            <div class="terms-modal-header">
+                <h2>Terms of Service &amp; Privacy Notice</h2>
+                <button type="button" id="close-terms" class="terms-close">
+                    &times;
+                </button>
+            </div>
+
+            <div class="terms-text">
+                <h3>Terms of Service</h3>
+                <p>
+                    By creating an account, you agree to use Rankd fairly and respectfully.
+                    You must not attempt to disrupt the service, access other users’ accounts,
+                    manipulate matchmaking or rankings, or misuse the platform. Doing so could
+                    lead to account band or ip band.
+                </p>
+
+                <p>
+                    Rankd is provided as a web application for modern browsers that support
+                    WebSocket connections and cookies. Native mobile applications and
+                    downloadable installations are outside the scope of the project.
+                </p>
+
+                <p>
+                    Rankd is available in English. Additional language options, including
+                    Norwegian, are not included in the current version.
+                </p>
+
+                <p>
+                    The service does not currently include advertising, paid products, or
+                    paid services.
+                </p>
+
+                <h3>Privacy Notice</h3>
+                <p>
+                    Rankd processes your username, a securely hashed version of your password,
+                    game results, matchmaking information, and ELO rating data.
+                </p>
+
+                <p>
+                    This information is necessary to create and operate your account, allow
+                    you to sign in, match you with other players, run game sessions, and
+                    calculate and display your ranking.
+                </p>
+
+                <p>
+                    Rankd does not use your personal data for advertising, profiling, or
+                    sharing with third parties for marketing purposes.
+                </p>
+
+                <p>
+                    You may request access to, correction of, or deletion of your personal
+                    data by contacting the Rankd team.
+                </p>
+            </div>
+            <div class="terms-actions">
+                <button
+                    type="button"
+                    id="decline-terms"
+                    class="terms-decline-button"
+                >
+                    Decline
+                </button>
+
+                <button
+                    type="button"
+                    id="accept-terms"
+                    class="terms-accept-button"
+                >
+                     I have read and accept
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script src="./login.js"></script>
 </body>
 </html>

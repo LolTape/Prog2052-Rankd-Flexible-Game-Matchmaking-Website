@@ -6,6 +6,13 @@ const authTitle = document.getElementById("auth-title");
 const loginForm = document.getElementById("login-form");
 const registerForm = document.getElementById("register-form");
 
+const termsConsent = document.getElementById("terms-consent");
+const termsModal = document.getElementById("terms-modal");
+const openTermsButton = document.getElementById("open-terms");
+const closeTermsButton = document.getElementById("close-terms");
+const acceptTermsButton = document.getElementById("accept-terms");
+const declineTermsButton = document.getElementById("decline-terms");
+
 
 // Bytter til login hvis man skal logge inn
 function showLogin () {
@@ -30,6 +37,32 @@ function showRegister () {
 
 loginButton.addEventListener("click", showLogin);
 registerButton.addEventListener("click", showRegister);
+
+
+// Viser vilkårene
+openTermsButton.addEventListener("click", () => {
+    termsModal.classList.remove("hidden");
+});
+
+// Lukker terms of service
+closeTermsButton.addEventListener("click", () => {
+    termsModal.classList.add("hidden");
+    openTermsButton.focus();
+});
+
+// Godtar terms of service og huker av boksen
+acceptTermsButton.addEventListener("click", () => {
+    termsConsent.checked = true;
+    termsModal.classList.add("hidden");
+    openTermsButton.focus();
+});
+
+// Avslår terms of service og fjerner avkrysningen
+declineTermsButton.addEventListener("click", () => {
+    termsConsent.checked = false;
+    termsModal.classList.add("hidden");
+    openTermsButton.focus();
+});
 
 async function loginRequest (innUsername, innPassword) {
     try {
@@ -72,6 +105,11 @@ registerForm.addEventListener("submit", async (event) => {
 
     const registerUsername = document.getElementById("register-username");
     const registerPassword = document.getElementById("register-password");
+
+    if (!termsConsent.checked) {
+        alert("You must read and accept the Terms of Service and Privacy Notice before registering.");
+        return;
+    }
     
     // Send en request til APIen
     try {
@@ -97,3 +135,5 @@ registerForm.addEventListener("submit", async (event) => {
         alert("Could not connect to the server");
     }
 });
+
+

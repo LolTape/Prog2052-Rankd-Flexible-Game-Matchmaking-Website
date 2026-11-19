@@ -1,6 +1,8 @@
 @import url(
-"https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap");
+    "https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap"
+);
 
+/* Grunnleggende oppsett */
 * {
     margin: 0;
     padding: 0;
@@ -9,23 +11,29 @@
 }
 
 body {
-    height: 100vh;
-    width: 100vw;
+    min-height: 100vh;
+    width: 100%;
+    padding: 32px 16px;
+
     display: flex;
     justify-content: center;
     align-items: center;
     flex-direction: column;
     gap: 30px;
+
     background-color: #1E2530;
 }
 
+/* Header og logo */
 header {
     width: 100%;
+
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 8px;
+
     color: aliceblue;
 }
 
@@ -36,16 +44,15 @@ header {
 
 #gridLogo {
     display: flex;
-    flex-direction: row;
     align-items: center;
     justify-content: center;
     gap: 10px;
 }
 
 #gridLogo img {
+    display: block;
     width: 40px;
     height: 40px;
-    display: block;
 }
 
 #auth-title {
@@ -53,120 +60,269 @@ header {
     letter-spacing: 1.5px;
 }
 
+/* Boksen rundt innlogging og registrering */
 .container {
-    height: 400px;
-    width: 400px;
-    background-color: #55677B;
-    border: 1px solid #55677B ;
+    width: 100%;
+    max-width: 400px;
+    min-height: 400px;
+    height: auto;
+
     position: relative;
-    overflow: hidden;
-    
-}
 
-#login-form {
-    padding: 10px;
-    
-    gap: 10px;
-    align-items: center;
-   
-}
-
-#login-form input {
-    width: 375px;
-    height: 35px;
-}
-
-#login-form button {
-    width: 75px;
-    justify-content: center;
-    
-}
-
-.auth-form {
-    display: flex;
-    flex-direction: column;
     background-color: #55677B;
+    border: 1px solid #55677B;
 }
 
-
-
-#register-form {
-    padding: 10px;
-    gap: 10px;
-    align-items: center;   
-}
-
-#register-form input {
-    width: 375px;
-    height: 35px;
-}
-
-#register-form button {
-    width: 75px;
-    justify-content: center;
-    
-}
-
+/* Bytte mellom innlogging og registrering */
 .auth-switch {
-    background-color: #2E3B47;
-    padding: 20px 40px;
-    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-around;
-    
+
+    padding: 20px;
+    background-color: #2E3B47;
 }
 
-.slider {
-    position: relative;
-    width: 50%;
-    height: 100%;
-    background-color: orange;
-    border-radius: 8px;
-
-    left: 50px;
-    transition: left;
-}
-
-.hidden {
+#login-button {
     display: none;
 }
 
+#register-button {
+    display: block;
+}
 
+/* Skjemaer */
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
 
-input {
-    background-color: #1E2530; 
-    border: 1px solid #55677B ;
-    color: white;
-    padding: 5px;
+    padding: 16px 16px 24px;
+    background-color: #55677B;
 }
 
 label {
     color: #FFFFFF;
 }
 
+/* Kun tekst- og passordfelt, ikke checkboxen */
+.auth-form input[type="text"],
+.auth-form input[type="password"] {
+    width: 100%;
+    height: 35px;
+    padding: 5px 8px;
 
-
-#login-button{
-    display: none;
-}
-
-#register-button{
-    display: block;
-}
-
-button {
-    padding: 5px 10px;
-    border: 1px solid #FF7A45;
-    background-color: #FF7A45;
+    background-color: #1E2530;
+    border: 1px solid #55677B;
+    border-radius: 0;
     color: #FFFFFF;
-    border-radius: 20px;
-    display: flex;
+    font-size: 14px;
+}
+
+/* Felles knappestil */
+button {
+    display: inline-flex;
     align-items: center;
     justify-content: center;
+
+    padding: 5px 10px;
+
+    border: 1px solid #FF7A45;
+    border-radius: 20px;
+    background-color: #FF7A45;
+    color: #FFFFFF;
+
+    font-size: 14px;
+    cursor: pointer;
 }
 
 button:active {
     transform: translateY(2px);
     box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+button:focus-visible,
+input:focus-visible {
+    outline: 2px solid #FFFFFF;
+    outline-offset: 3px;
+}
+
+/* Log In- og Register-knappene */
+.auth-form button[type="submit"] {
+    width: auto;
+    min-width: 100px;
+    margin-top: 6px;
+    padding: 8px 20px;
+}
+
+/* Vilkårslenke og checkbox */
+.terms-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    width: 100%;
+    margin: 8px 0;
+}
+
+/* Knapp som ser ut som en tekstlenke */
+.terms-link {
+    display: inline;
+    align-self: flex-start;
+
+    width: auto;
+    padding: 0;
+
+    background: none;
+    border: none;
+    border-radius: 0;
+    color: #FF7A45;
+
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: left;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.terms-link:active {
+    transform: none;
+    box-shadow: none;
+}
+
+.terms-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+
+    width: 100%;
+
+    color: #FFFFFF;
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: left;
+    cursor: pointer;
+}
+
+#terms-consent {
+    flex: 0 0 16px;
+
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
+    padding: 0;
+
+    accent-color: #FF7A45;
+    cursor: pointer;
+}
+
+.terms-checkbox span {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Mørkt lag bak popup vinduet */
+.terms-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.7);
+}
+
+/* Selve popup vinduet */
+.terms-modal-content {
+    width: 100%;
+    max-width: 540px;
+    max-height: 80vh;
+    overflow-y: auto;
+
+    padding: 24px;
+
+    background-color: #55677B;
+    border-radius: 12px;
+    color: #FFFFFF;
+}
+
+.terms-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+
+    margin-bottom: 16px;
+}
+
+.terms-modal-header h2 {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+/* Lukkeknappen */
+.terms-close {
+    flex-shrink: 0;
+
+    padding: 0 4px;
+
+    background: none;
+    border: none;
+    border-radius: 0;
+    color: #FFFFFF;
+
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.terms-close:active {
+    transform: none;
+    box-shadow: none;
+}
+
+/* Teksten i popup-vinduet */
+.terms-text h3 {
+    margin: 16px 0 8px;
+
+    color: #FF7A45;
+    font-size: 16px;
+}
+
+.terms-text p {
+    margin-bottom: 10px;
+
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* Knappene nederst i popup-vinduet */
+.terms-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.terms-actions button {
+    flex: 1 1 160px;
+    padding: 10px 16px;
+    font-size: 14px;
+}
+
+.terms-decline-button {
+    background-color: transparent;
+    border: 1px solid #FFFFFF;
+    color: #FFFFFF;
+}
+
+/* Skjuler skjemaer og popup når hidden-klassen er satt */
+.hidden,
+.terms-modal.hidden {
+    display: none;
 }
