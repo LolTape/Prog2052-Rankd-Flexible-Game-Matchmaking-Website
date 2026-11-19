@@ -155,3 +155,35 @@ func TestRegisterHandlerValidatesAfterTrimming(t *testing.T) {
 		t.Errorf("status = %d, want %d", response.Code, http.StatusBadRequest)
 	}
 }
+
+// TestRegisterHandlerExplainsTakenUsername ensures a taken username gets a
+// message the frontend can show, and that the first account is left untouched.
+func TestRegisterHandlerExplainsTakenUsername(t *testing.T) {
+	handler := newMemoryHandler(t)
+	register := func(password string) *httptest.ResponseRecorder {
+		response := httptest.NewRecorder()
+		handler.RegisterHandler(response, httptest.NewRequest(http.MethodPost, consts.REGISTER_PATH,
+			strings.NewReader(`{"username":"alice","password":"`+password+`"}`)))
+		return response
+	}
+
+	if response := register("secret123"); response.Code != http.StatusCreated {
+		t.Fatalf("first registration status = %d, want %d: %s", response.Code, http.StatusCreated, response.Body)
+	}
+
+	response := register("another123")
+	if response.Code != http.StatusBadRequest {
+		t.Errorf("status = %d, want %d", response.Code, http.StatusBadRequest)
+	}
+	if got := strings.TrimSpace(response.Body.String()); got != "Username already exists" {
+		t.Errorf("message = %q, want %q", got, "Username already exists")
+	}
+
+	// The original password must still be the one that works.
+	login := httptest.NewRecorder()
+	handler.LoginHandler(login, httptest.NewRequest(http.MethodPost, consts.LOGIN_PATH,
+		strings.NewReader(`{"username":"alice","password":"secret123"}`)))
+	if login.Code != http.StatusOK {
+		t.Errorf("login with the original password = %d, want %d", login.Code, http.StatusOK)
+	}
+}

@@ -16,6 +16,10 @@ const declineTermsButton = document.getElementById("decline-terms");
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 20;
 
+// Feilmeldinger til brukeren
+const HTTP_BAD_REQUEST = 400;
+const MAX_ERROR_MESSAGE_LENGTH = 200;
+
 // Bytter til login hvis man skal logge inn
 function showLogin () {
     loginForm.classList.remove("hidden");
@@ -110,13 +114,6 @@ registerForm.addEventListener("submit", async (event) => {
 
     if (!termsConsent.checked) {
         alert("You must read and accept the Terms of Service and Privacy Notice before registering.");
-        return;
-    }
-
-    const passwordLength = [...registerPassword.value].length;
-    if (passwordLength < MIN_PASSWORD_LENGTH || passwordLength > MAX_PASSWORD_LENGTH) {
-        alert(`Password must be between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters`);
-        registerPassword.focus();
         return;
     }
     
