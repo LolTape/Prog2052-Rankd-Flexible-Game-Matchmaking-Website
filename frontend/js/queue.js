@@ -1,5 +1,6 @@
 import { connect, onMessage, sendMessage } from "./websocket.js";
 import { gamePageUrl, getGame } from "./game/registry.js";
+import { HTTP_UNAUTHORIZED } from "./http_status.js";
 
 let isSearching = false;
 let searchTimer = null;
@@ -144,7 +145,7 @@ export async function searchForMatch(game) {
             credentials: "same-origin"
         });
 
-        if (response.status === 401) {
+        if (response.status === HTTP_UNAUTHORIZED) {
             leaveQueue();
             window.location.href = "/login/";
             return;

@@ -1,4 +1,5 @@
 import { setupNavigation } from "./navigation.js";
+import { HTTP_UNAUTHORIZED } from "./http_status.js";
 
 const links = document.querySelectorAll("#page-top nav a");
 const profile = document.querySelector(".profile");
@@ -41,7 +42,7 @@ async function loadProfile() {
         credentials: "same-origin"
     });
 
-    if (response.status === 401) {
+    if (response.status === HTTP_UNAUTHORIZED) {
         window.location.href = "/login/"
         return;
     }

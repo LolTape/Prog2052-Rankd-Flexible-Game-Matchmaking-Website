@@ -32,10 +32,12 @@
 
         <form id="register-form" class="auth-form hidden">
             <label for="register-username">Username</label>
-            <input type="text" name="Username" id="register-username">
+            <input type="text" name="Username" id="register-username" aria-describedby="register-username-hint">
+            <small id="register-username-hint" class="field-hint">Minimum 3 characters, maximum 20 characters. Only letters (a-z), numbers, _ and -</small>
             
             <label for="register-password">Password</label>
-            <input type="password" name="Password" id="register-password">
+            <input type="password" name="Password" id="register-password" aria-describedby="register-password-hint">
+            <small id="register-password-hint" class="field-hint">Minimum 8 characters, maximum 20 characters</small>
 
         <div class="terms-section">
             <button type="button" id="open-terms" class="terms-link">
@@ -130,6 +132,6 @@
         </div>
     </div>
 
-    <script src="./login.js"></script>
+    <script src="./login.js" type="module"></script>
 </body>
 </html>

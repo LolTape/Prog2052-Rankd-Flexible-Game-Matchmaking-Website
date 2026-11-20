@@ -91,17 +91,3 @@ export async function registerPlayer(username) {
         playerId: username.trim()
     });
 }
-
-/*
-export async function joinSession(game) {
-    if (typeof game !== "string" || game.trim() === "") {
-        throw new Error("A game name is required to join a session");
-    }
-
-    await connect();
-    sendMessage({
-        type: "session.join",
-        game: game.trim()
-    });
-}
-*/

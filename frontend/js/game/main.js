@@ -1,9 +1,10 @@
 // Entry point for game/index.html.
 // Handles everything that is the same for all games (login check, session
-// connection, status line, rematch button, theme) and hands the rest to the
+// connection, status line, home button, theme) and hands the rest to the
 // game module picked by the ?game= URL parameter.
 import { connect, sendMessage, onMessage } from "../websocket.js";
 import { getGame } from "./registry.js";
+import { HTTP_UNAUTHORIZED } from "../http_status.js";
 
 const params = new URLSearchParams(window.location.search);
 const sessionId = params.get("sessionId");
@@ -11,7 +12,7 @@ const gameId = params.get("game");
 
 const root = document.getElementById("game-root");
 const gameStatus = document.getElementById("game-status");
-const rematchButton = document.getElementById("rematch-button");
+const homeButton = document.getElementById("home-button");
 const themeToggle = document.getElementById("theme-toggle");
 const moveTimer = document.getElementById("move-timer");
 const playerBoxes = [
@@ -77,6 +78,10 @@ function startTurn(mine, seconds = turnSeconds) {
     turnInterval = setInterval(tickTimer, 250);
 }
 
+function showHomeButton() {
+    homeButton.hidden = false;
+}
+
 const ctx = {
     root,
     sessionId,
@@ -94,7 +99,9 @@ const ctx = {
     // startTurn(mine, seconds) overrides the game's normal turn length once.
     startTurn,
     // Stops the move timer, e.g. when the game is decided.
-    stopTimer
+    stopTimer,
+    // Shows the home button to the user
+    showHomeButton
 };
 
 function loadStylesheet(file) {
@@ -134,10 +141,6 @@ async function loadGame() {
 function listenToSession(game) {
     onTurnTimeout = (turn) => game.onTurnTimeout?.(turn);
 
-    rematchButton.addEventListener("click", () => {
-        game.onRematch?.();
-    });
-
     onMessage((message) => {
         if (message.type === "session.waiting") {
             ctx.setStatus("Waiting for your opponent to connect...");
@@ -167,11 +170,13 @@ function listenToSession(game) {
 
         if (message.type === "game_over") {
             stopTimer();
+            showHomeButton();
             game.onGameOver?.();
         }
 
         if (message.type === "session.opponent_disconnected") {
             stopTimer();
+            showHomeButton();
             game.onOpponentDisconnected?.();
             ctx.setStatus("Your opponent disconnected");
         }
@@ -188,7 +193,7 @@ async function connectToSession() {
         credentials: "same-origin"
     });
 
-    if (response.status === 401) {
+    if (response.status === HTTP_UNAUTHORIZED) {
         window.location.href = "/login/";
         return;
     }
@@ -217,6 +222,7 @@ async function start() {
     } catch (error) {
         console.error("Could not load the game:", error);
         ctx.setStatus("Could not load this game");
+        showHomeButton();
         return;
     }
 
@@ -227,6 +233,7 @@ async function start() {
         await connectToSession();
     } catch (error) {
         console.error("Connection failed: ", error);
+        showHomeButton();
     }
 }
 

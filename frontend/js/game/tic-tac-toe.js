@@ -5,11 +5,11 @@
 //   onReady({ playerIndex, username, opponent })  - both players are connected
 //   onGameMessage(payload)                        - the opponent sent a game.message
 //   onGameOver()                                  - the server ended the match
-//   onRematch()                                   - the rematch button was clicked
 //   onTurnTimeout({ mine })                       - the move timer ran out
 //
 // ctx gives it: root, sessionId, gameId, setStatus(text),
 // setPlayers(first, second), send(message), startTurn(mine) and stopTimer().
+// showHomeButton() (call it when the match is over).
 
 const wins = [
     [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
@@ -89,8 +89,6 @@ export function mount(ctx) {
             return;
         }
 
-        // TODO: Legg til funksjonalitet for muligens rematch? Nei, endre rematch knappen til en home knapp
-
         cells[index].textContent = mark;
 
         const winner = checkWins();
@@ -100,6 +98,7 @@ export function mount(ctx) {
             gameOver = true;
             resultShown = true;
             ctx.stopTimer();
+            ctx.showHomeButton();
 
             if (reporter) sendMatchResult(winner === "X" ? "player1" : "player2");
             return;
@@ -110,6 +109,7 @@ export function mount(ctx) {
             gameOver = true;
             resultShown = true;
             ctx.stopTimer();
+            ctx.showHomeButton();
 
             if (reporter) sendMatchResult("draw");
             return;
@@ -178,6 +178,7 @@ export function mount(ctx) {
             ctx.setStatus(mine
                 ? "You ran out of time. Your opponent wins"
                 : "Your opponent ran out of time. You win");
+            ctx.showHomeButton();
             sendMatchResult(xWins ? "player1" : "player2");
         },
 
@@ -192,14 +193,6 @@ export function mount(ctx) {
             if (!resultShown) {
                 ctx.setStatus("Game over");
             }
-        },
-
-        onRematch() {
-            cells.forEach((cell) => {
-                cell.textContent = "";
-            });
-            ctx.setStatus("");
-            resultShown = false;
         }
     };
 
