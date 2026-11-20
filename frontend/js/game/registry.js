@@ -32,7 +32,8 @@ function toGame(doc) {
         playable: module !== null,
         css: module ? `${module}.css` : null,
         // Dynamic import, so only the game being played is downloaded.
-        load: module ? () => import(`./${module}.js`) : null
+        load: module ? () => import(`./${module}.js`) : null,
+        loadInfo: module ? () => import(`./${module}.info.js`).then((m) => m.info) : null
     };
 }
 
