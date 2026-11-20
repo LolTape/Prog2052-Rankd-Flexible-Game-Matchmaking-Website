@@ -1,5 +1,3 @@
-import {HTTP_BAD_REQUEST} from "../js/http_status.js";
-
 const loginButton = document.getElementById("login-button");
 const registerButton = document.getElementById("register-button");
 const authTitle = document.getElementById("auth-title");
@@ -13,6 +11,9 @@ const openTermsButton = document.getElementById("open-terms");
 const closeTermsButton = document.getElementById("close-terms");
 const acceptTermsButton = document.getElementById("accept-terms");
 const declineTermsButton = document.getElementById("decline-terms");
+
+// Login har ikke tilgang til conster, så vi må definere dem her
+const HTTP_BAD_REQUEST = 400;
 
 // Feilmeldinger til brukeren
 const MAX_ERROR_MESSAGE_LENGTH = 200;
