@@ -46,7 +46,7 @@ func MainFunction(port string) {
 	// Register a WebSocket endpoint for every game
 	for _, game := range games {
 
-		path := "/" + game
+		path := "/queue/" + game
 
 		router.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
 			wsManager.ServeWS(w, r, game, queueHandler)
