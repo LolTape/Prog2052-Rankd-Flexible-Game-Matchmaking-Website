@@ -15,6 +15,7 @@ const (
 	LOGOUT_PATH   = "/api/logout"
 	ME_PATH       = "/api/me"
 	REGISTER_PATH = "/api/register"
+	STATS_PATH    = "/api/statistics"
 	GAMES_PATH    = "/api/games"
 )
 

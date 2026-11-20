@@ -1,0 +1,135 @@
+.statistics-container {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    padding: 24px;
+    box-sizing: border-box;
+    gap: 16px;
+}
+
+.statistics-header {
+    flex: 0 0 auto;
+}
+
+.statistics-header h1 {
+    margin: 0;
+}
+
+.statistics-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.stat-card,
+.game-history {
+    box-sizing: border-box;
+    padding: 16px;
+    border-radius: 8px;
+    background: #f2f2f2;
+}
+
+.stat-card h2,
+.game-history h2 {
+    margin: 0 0 12px;
+    font-size: 1rem;
+}
+
+.stat-value {
+    margin: 0;
+    font-size: 32px;
+    font-weight: bold;
+}
+
+.statistics-grid {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+.game-history {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.history-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 6px;
+}
+
+.history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.history-list {
+    scrollbar-color: #94a3b8 transparent;
+    scrollbar-width: thin;
+}
+
+.history-list::-webkit-scrollbar {
+    width: 0.5rem;
+}
+
+.history-list::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 0.25rem;
+}
+
+.content.darkmode .stat-card,
+.content.darkmode .game-history {
+    background: #2e3b47;
+    color: #ffffff;
+}
+
+.content.darkmode .history-item {
+    background: #1e2530;
+    color: #ffffff;
+}
+
+body[data-page="statistics"] {
+    height: 100vh;
+    overflow: hidden;
+}
+
+body[data-page="statistics"] #page-top,
+body[data-page="statistics"] .footer {
+    flex-shrink: 0;
+}
+
+body[data-page="statistics"] .page-layout,
+body[data-page="statistics"] .right-side,
+body[data-page="statistics"] main.content {
+    min-height: 0;
+}
+
+body[data-page="statistics"] main.content {
+    overflow: hidden;
+}
+
+@media (max-width: 640px) {
+    .statistics-container {
+        padding: 16px;
+    }
+
+    .statistics-summary {
+        gap: 10px;
+    }
+
+    .stat-card,
+    .game-history {
+        padding: 12px;
+    }
+}
+

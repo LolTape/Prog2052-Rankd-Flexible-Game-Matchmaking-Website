@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Statistics</title>
+  <link rel="stylesheet" href="../css/header.css">
+  <link rel="stylesheet" href="../css/page.css">
+  <link rel="stylesheet" href="../css/settings.css">
+  <link rel="stylesheet" href="../css/footer.css">
+  <link rel="stylesheet" href="../css/sidebar.css">
+  <link rel="stylesheet" href="./statistics.css">
+  <link rel="icon" type="image/x-icon" href="../assets/favicon.ico">
+  
+</head>
+<body data-page="statistics">
+  <div id="page-top">
+    <header>
+      <img src="../assets/Logoer/Logoer/rankd_icon.png" alt="Logo" class="logo">
+        <nav>
+          <a href="../index.html">Games</a>
+          <a href="index.html" class="active">Statistics</a>
+          <a href="#">Friends</a>
+      </nav>
+      <div class="profile">
+        <p id="username"></p>
+        <img src="../assets/usericon.png" alt="Logo" class="userlogo">
+        <div class="profile-menu">
+          <a href="#">Profile</a>
+          <a href="#" id="settings-link">Settings</a>
+          <a href="#" id="logout-link">Logout</a>
+        </div>
+      </div>
+    </header>
+  </div>
+
+
+  <div class="page-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-scroll" id="game-list">
+      <!-- The possible games gets filled inn by js/games from the list in registry.js -->
+      </div>
+    </aside>
+    <div class="right-side">
+      <main class="content" id="mainContent">
+        <section class="statistics-container">
+          <header class="statistics-header">
+            <h1 id="selectedGame">Select a game</h1>
+          </header>
+
+          <section class="statistics-summary" aria-label="Game statistics">
+            <article class="stat-card">
+              <h2>Win Rate</h2>
+              <p id="winRate" class="stat-value">0%</p>
+            </article>
+            <article class="stat-card">
+              <h2>Total Games</h2>
+              <p id="gamesPlayed" class="stat-value">0</p>
+            </article>
+          </section>
+
+          <section class="statistics-grid">
+            <section class="game-history">
+              <h2>Match History</h2>
+              <div id="historyList" class="history-list"></div>
+            </section>
+          </section>
+        </section>
+      </main>
+
+    </div>
+  </div>
+
+  <footer class="footer">
+  <div class="footer-info">
+    <p id="selected-game-elo" class="footer-mmr">
+    <span id="selected-game-name">No game selected</span> Elo:
+    <span id="selected-game-elo-value">--</span>
+    </p>
+  </div>
+
+  <div class="footer-action">
+    <div class="queue-controls">
+      <p class="queue-time"></p>
+      <button class="search-btn" id="searchForMatch-btn">Search for match</button>
+    </div>
+  </div>
+</footer>
+
+ <script src="../js/script.js" type="module"></script>  
+ <script src="../js/games.js" type="module"></script>  
+ <script src="statistics.js" type="module"></script>  
+
+
+</body>
+</html>

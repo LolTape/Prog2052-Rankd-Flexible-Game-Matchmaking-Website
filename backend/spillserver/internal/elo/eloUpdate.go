@@ -47,27 +47,27 @@ func (u *EloUpdater) saveUser(ctx context.Context, user *authUser) error {
 }
 
 // UpdateMatch oppdaterer Elo for riktig spilltype etter en fullført kamp.
-func (u *EloUpdater) UpdateMatch(ctx context.Context, result MatchResult) error {
+func (u *EloUpdater) UpdateMatch(ctx context.Context, result MatchResult) (*EloChange, error) {
 	gameType := GameType(result.Type)
 
 	user1, err := u.getUser(ctx, result.Player1)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	user2, err := u.getUser(ctx, result.Player2)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	elo1, err := gameElo(user1, gameType)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	elo2, err := gameElo(user2, gameType)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	var actual1 float64
@@ -80,7 +80,7 @@ func (u *EloUpdater) UpdateMatch(ctx context.Context, result MatchResult) error 
 	case "draw":
 		actual1 = 0.5
 	default:
-		return fmt.Errorf("ugyldig vinner: %s", result.Winner)
+		return nil, fmt.Errorf("ugyldig vinner: %s", result.Winner)
 	}
 
 	newElo1, newGames1 := CalculateNewElo(
@@ -104,6 +104,13 @@ func (u *EloUpdater) UpdateMatch(ctx context.Context, result MatchResult) error 
 		user2.Username, elo2.Elo, newElo2,
 	)
 
+	change := &EloChange{
+		Player1Old: elo1.Elo,
+		Player1New: newElo1,
+		Player2Old: elo2.Elo,
+		Player2New: newElo2,
+	}
+
 	elo1.Elo = newElo1
 	elo1.GamesPlayed = newGames1
 
@@ -111,12 +118,12 @@ func (u *EloUpdater) UpdateMatch(ctx context.Context, result MatchResult) error 
 	elo2.GamesPlayed = newGames2
 
 	if err := u.saveUser(ctx, user1); err != nil {
-		return err
+		return nil, err
 	}
 
 	if err := u.saveUser(ctx, user2); err != nil {
-		return err
+		return nil, err
 	}
 
-	return nil
+	return change, nil
 }

@@ -65,13 +65,15 @@ type CreateMatchRequest struct {
 }
 
 type MatchDocument struct {
-	ID      string   `json:"_id"`
-	Rev     string   `json:"_rev,omitempty"`
-	Game    string   `json:"game"`
-	Players []string `json:"players"`
-	Status  string   `json:"status"`
-	Server  string   `json:"server"`
-	Winner  string   `json:"winner,omitempty"`
+	ID            string   `json:"_id"`
+	Rev           string   `json:"_rev,omitempty"`
+	Game          string   `json:"game"`
+	Players       []string `json:"players"`
+	Status        string   `json:"status"`
+	Server        string   `json:"server"`
+	Winner        string   `json:"winner,omitempty"`
+	Player1OldElo int      `json:"player1OldElo,omitempty"`
+	Player1NewElo int      `json:"player1NewElo,omitempty"`
+	Player2OldElo int      `json:"player2OldElo,omitempty"`
+	Player2NewElo int      `json:"player2NewElo,omitempty"`
 }
-
-

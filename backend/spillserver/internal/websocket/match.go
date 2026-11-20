@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"spillserver/internal/elo"
 	"strings"
 	"time"
 
@@ -104,7 +105,11 @@ func (m *Manager) CreateMatch(w http.ResponseWriter, r *http.Request) {
 // finishMatch marks the matchlogg document as finished. CouchDB needs the
 // current _rev, so read first, then write; retry once if someone else
 // updated the document in between.
-func (m *Manager) finishMatch(ctx context.Context, matchID, winner string) error {
+func (m *Manager) finishMatch(
+	ctx context.Context,
+	matchID string,
+	result elo.MatchResult,
+) error {
 	var lastErr error
 	for attempt := 0; attempt < 2; attempt++ {
 		var doc MatchDocument
@@ -113,7 +118,12 @@ func (m *Manager) finishMatch(ctx context.Context, matchID, winner string) error
 		}
 
 		doc.Status = "finished"
-		doc.Winner = winner
+		doc.Winner = result.Winner
+
+		doc.Player1OldElo = result.Player1OldElo
+		doc.Player1NewElo = result.Player1NewElo
+		doc.Player2OldElo = result.Player2OldElo
+		doc.Player2NewElo = result.Player2NewElo
 
 		if _, err := m.Matches.Put(ctx, matchID, doc); err == nil {
 			return nil

@@ -8,6 +8,7 @@ import (
 	"logic/internal/couchdb"
 	"logic/internal/frontpage"
 	"logic/internal/games"
+	"logic/internal/stats"
 	"net/http"
 
 	"github.com/joho/godotenv"
@@ -32,6 +33,8 @@ func MainFunction(port string) {
 
 	users := client.DB("brukere")
 	sessions := client.DB("sessions")
+	matchlogg := client.DB("matchlogg")
+	statistikk := client.DB("statistikk")
 
 	authHandler := &auth.Handler{
 		Db:       users,
@@ -44,12 +47,24 @@ func MainFunction(port string) {
 		Auth:     *authHandler,
 	}
 
+	statsHandler := &stats.Handler{
+		Db:         users,
+		Sessions:   sessions,
+		Auth:      *authHandler,
+		Matchlogg:  matchlogg,
+		Statistikk: statistikk,
+		
+	}
+
 	gamesHandler := &games.Handler{
 		Db: client.DB(consts.GamesDB),
 	}
 
-	// Sletter expired sessionTokens
+	// Deletes expired sessionTokens
 	go authHandler.StartSessionCleanup(context.Background())
+
+	// Moves finished matches from matchlogg to statistikk database
+	go statsHandler.StartArchiveMatch(context.Background())
 
 	router := http.NewServeMux()
 
@@ -59,6 +74,7 @@ func MainFunction(port string) {
 	router.HandleFunc(consts.LOGOUT_PATH, authHandler.LogoutHandler)
 	router.HandleFunc(consts.ME_PATH, authHandler.MeHandler)
 	router.HandleFunc(consts.REGISTER_PATH, authHandler.RegisterHandler)
+	router.HandleFunc(consts.STATS_PATH, statsHandler.UserStats)
 	router.HandleFunc(consts.GAMES_PATH, gamesHandler.GamesHandler)
 
 	log.Println("Starting server on port " + port + " ...")
