@@ -49,18 +49,38 @@
     </form>
   </aside>
 
-  <section class="main-game">
-    <div class="players-overview">
-      <div class="player-box" id="player-one"></div>
-      <div class="vs-box">vs</div>
-      <div class="player-box" id="player-two"></div>
+<section class="main-game">
+  <div class="players-overview">
+    <div class="player-box" id="player-one"></div>
+    <div class="vs-box">vs</div>
+    <div class="player-box" id="player-two"></div>
+  </div>
+
+    <!-- Selected game is rendered here -->
+  <div id="game-root"></div>
+
+<!-- Status and timer above the board -->
+<div class="game-hud">
+    <div class="game-status-panel">
+        <p id="game-status" role="status" aria-live="polite"></p>
     </div>
-    <div id="game-root"></div>
+
+    <div class="game-timer-panel">
+        <p class="game-hud-label">Time remaining</p>
+        <span id="move-timer">--:--</span>
+    </div>
+
     <div class="status-option">
-      <p id="game-status"></p>
-      <a id="home-button" href="../index.html" hidden>Home</a>
+        <a id="home-button" href="../index.html" hidden>Home</a>
     </div>
-  </section>
+</div>
+
+
+
+  <div class="status-option">
+    <button id="rematch-button">Rematch</button>
+  </div>
+</section>
 
   <aside class="ad-sidebar">
     <div>Ads</div>
@@ -71,10 +91,6 @@
 <footer>
   <div class="left-game-footer">
     <span id="game-name"></span> · Ranked · PvP
-  </div>
-
-  <div class="clock">
-    Move timer: <span id="move-timer">--:--</span>
   </div>
 </footer>
 

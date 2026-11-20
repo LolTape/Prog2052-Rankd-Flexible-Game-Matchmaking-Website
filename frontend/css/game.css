@@ -142,3 +142,129 @@ body.darkmode #game-status {
     color: #D64545;
     font-weight: 600;
 }
+
+/* Status and timer above the board */
+.game-hud {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 16px;
+
+    width: min(100%, 720px);
+    margin: 16px 0 24px;
+    padding: 0 16px;
+
+    /* Light theme */
+    --hud-background: #FFFFFF;
+    --hud-border: #CBD5E1;
+    --hud-text: #263445;
+    --hud-label: #526174;
+    --timer-background: #F4F7FA;
+    --timer-border: #94A3B8;
+}
+
+/* Dark theme */
+body.darkmode .game-hud {
+    --hud-background: #263445;
+    --hud-border: #55677B;
+    --hud-text: #FFFFFF;
+    --hud-label: #CBD5E1;
+    --timer-background: #1E2530;
+    --timer-border: #A8B6C6;
+}
+
+/* Shared panel appearance */
+.game-status-panel,
+.game-timer-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+
+    padding: 16px 20px;
+
+    background-color: var(--hud-background);
+    border: 2px solid var(--hud-border);
+    border-radius: 12px;
+    color: var(--hud-text);
+    text-align: center;
+}
+
+.game-status-panel {
+    flex: 2 1 260px;
+}
+
+.game-timer-panel {
+    flex: 1 1 180px;
+    align-items: center;
+}
+
+/* "Time remaining" label */
+.game-hud-label {
+    margin: 0;
+
+    color: var(--hud-label);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+/* Turn/status message */
+.game-hud #game-status,
+body.darkmode .game-hud #game-status {
+    margin: 0;
+    padding: 0;
+
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: var(--hud-text);
+
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+/* Countdown */
+.game-hud #move-timer {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 140px;
+    padding: 6px 14px;
+
+    background-color: var(--timer-background);
+    border: 2px solid var(--timer-border);
+    border-radius: 8px;
+    color: var(--hud-text);
+
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Your turn: orange highlight in either theme */
+.game-hud #move-timer.my-turn {
+    background-color: #FF7A45;
+    border-color: #FF7A45;
+    color: #1E2530;
+    font-weight: 700;
+
+    box-shadow: 0 0 0 4px rgba(255, 122, 69, 0.2);
+}
+
+/* Low time: warning takes priority */
+.game-hud #move-timer.low-time {
+    background-color: #9F2020;
+    border-color: #9F2020;
+    color: #FFFFFF;
+    font-weight: 700;
+
+    box-shadow: 0 0 0 4px rgba(159, 32, 32, 0.2);
+}
