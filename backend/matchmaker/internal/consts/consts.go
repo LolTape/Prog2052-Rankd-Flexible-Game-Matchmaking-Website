@@ -16,8 +16,6 @@ const (
 	JOIN_QUEUE_PATH        = "/queue/join"
 	GET_QUEUE_PATH         = "/queue/get"
 	REMOVE_FROM_QUEUE_PATH = "/queue/remove"
-	TicTacToePath          = "/queue/ticTacToe"
-	BattleShipPath         = "/queue/battleship"
 )
 
 const SpillserverURL = "SpillserverURL"

@@ -3,7 +3,6 @@ package server
 import (
 	"log"
 	"matchmaker/internal/couchdb"
-	"matchmaker/internal/consts"
 	"matchmaker/internal/handler"
 	"matchmaker/internal/manager"
 	"matchmaker/internal/queue"
@@ -19,7 +18,12 @@ func MainFunction(port string) {
 
 	log.Println("Successfully connected to CouchDB")
 
+	// Database containing users
 	users := client.DB("brukere")
+
+	// Database containing game documents.
+	gamesDB := client.DB("games")
+
 	wsManager := manager.NewManager(users)
 
 	queueHandler := &queue.Handler{
@@ -33,13 +37,23 @@ func MainFunction(port string) {
 		handler.HandleRequests(w, r, queueHandler)
 	})
 
-	router.HandleFunc(consts.TicTacToePath, func(w http.ResponseWriter, r *http.Request) {
-		wsManager.ServeWS(w, r, "ticTacToe", queueHandler)
-	})
+	// Fetch games dynamically from CouchDB
+	games, err := couchdb.GetGameIDs(gamesDB)
+	if err != nil {
+		log.Fatal("Failed to retrieve games: ", err)
+	}
 
-	router.HandleFunc(consts.BattleShipPath, func(w http.ResponseWriter, r *http.Request) {
-		wsManager.ServeWS(w, r, "battleship", queueHandler)
-	})
+	// Register a WebSocket endpoint for every game
+	for _, game := range games {
+
+		path := "/" + game
+
+		router.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
+			wsManager.ServeWS(w, r, game, queueHandler)
+		})
+
+		log.Printf("Registered game: %s at %s", game, path)
+	}
 
 	go queueHandler.StartMatchmakingWorker()
 
