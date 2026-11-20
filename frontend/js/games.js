@@ -5,7 +5,7 @@ import { info as homeInfo } from "./home.info.js";
 const gameList = document.querySelector("#game-list");
 const mainContent = document.querySelector("#mainContent");
 const matchingButton = document.getElementById("searchForMatch-btn");
-const homeLink = document.getElementById("home-link");
+const homeLinks = document.querySelectorAll(".home-link");
 
 let games = [];
 let selectedGame = null;
@@ -209,7 +209,7 @@ mainContent.addEventListener("click", (event) => {
 });
 
 
-homeLink.addEventListener("click", (event) => {
+function goHome(event) {
     event.preventDefault();
 
     const sidebar = document.querySelector("#sidebar");
@@ -218,6 +218,11 @@ homeLink.addEventListener("click", (event) => {
     }
 
     deselectGame();
+}
+
+// THis lets us have multiple links that go home, without reloading the site if we are in a queue
+homeLinks.forEach((link) => {
+    link.addEventListener("click", goHome);
 });
 
 matchingButton.addEventListener("click", () => {
