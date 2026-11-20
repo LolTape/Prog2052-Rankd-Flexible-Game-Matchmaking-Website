@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="css\footer.css">
   <link rel="stylesheet" href="css\sidebar.css">
   <link rel="stylesheet" href="css\info.css">
+  <link rel="stylesheet" href="statistics/statistics.css">
   <link rel="icon" type="image/x-icon" href="assets\favicon.ico" />
   
 </head>
@@ -18,8 +19,8 @@
     <header>
       <a href="index.html" class="home-link logo-link"><img src="assets/Logoer/Logoer/rankd_icon.png" alt="Rankd home" class="logo"></a>
         <nav>
-          <a href="index.html" class="active home-link">Games</a>
-          <a href="./statistics/index.html">Statistics</a>
+          <a href="index.html" class="active home-link" data-view="games">Games</a>
+          <a href="#statistics" data-view="statistics">Statistics</a>
           <a href="#">Friends</a>
       </nav>
       <div class="profile">
@@ -42,7 +43,35 @@
       </div>
     </aside>
     <div class="right-side">
+      <!-- Main has two views but only shows one at a time -->
       <main class="content" id="mainContent">
+        <!-- Games view: the info about the site and the games -->
+        <div id="games-view"></div>
+
+        <!-- Statistics view: filled in by statistics/statistics.js when a game is selected -->
+        <section class="statistics-container" id="statistics-view" hidden>
+          <header class="statistics-header">
+            <h1 id="selectedGame">Select a game</h1>
+          </header>
+
+          <section class="statistics-summary" aria-label="Game statistics">
+            <article class="stat-card">
+              <h2>Win Rate</h2>
+              <p id="winRate" class="stat-value">0%</p>
+            </article>
+            <article class="stat-card">
+              <h2>Total Games</h2>
+              <p id="gamesPlayed" class="stat-value">0</p>
+            </article>
+          </section>
+
+          <section class="statistics-grid">
+            <section class="game-history">
+              <h2>Match History</h2>
+              <div id="historyList" class="history-list"></div>
+            </section>
+          </section>
+        </section>
       </main>
     </div>
   </div>
@@ -66,6 +95,7 @@
 
  <script src="js/script.js" type="module"></script>  
  <script src="js/games.js" type="module"></script>  
+ <script src="statistics/statistics.js" type="module"></script>
 
 </body>
 </html>

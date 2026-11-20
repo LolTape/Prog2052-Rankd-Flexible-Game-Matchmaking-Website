@@ -4,6 +4,8 @@ import { info as homeInfo } from "./home.info.js";
 
 const gameList = document.querySelector("#game-list");
 const mainContent = document.querySelector("#mainContent");
+const gamesView = document.querySelector("#games-view");
+const statisticsView = document.querySelector("#statistics-view");
 const matchingButton = document.getElementById("searchForMatch-btn");
 const homeLinks = document.querySelectorAll(".home-link");
 
@@ -74,7 +76,7 @@ function showFallback(game) {
     }
 
     article.append(inner);
-    mainContent.replaceChildren(article);
+    gamesView.replaceChildren(article);
 }
 
 function fillGameFacts(root, game) {
@@ -121,16 +123,16 @@ async function showGameInfo(game) {
         return;
     }
 
-    mainContent.innerHTML = html;
-    fillGameFacts(mainContent, game);
+    gamesView.innerHTML = html;
+    fillGameFacts(gamesView, game);
     mainContent.scrollTop = 0;
 }
 
 // Shows the home page.
 function showHome() {
-    mainContent.innerHTML = homeInfo;
+    gamesView.innerHTML = homeInfo;
     if (games.length > 0) {
-        renderGameCards(mainContent, games);
+        renderGameCards(gamesView, games);
     }
     mainContent.scrollTop = 0;
 }
@@ -173,7 +175,13 @@ function selectGame(id) {
 
     updateSelectedGameElo(game);
 
-    // Changes the main content of the page
+    // Tells the rest of the page which game was picked. statistics/statistics.js
+    // listens for this to load the statistics for the game.
+    window.dispatchEvent(new CustomEvent("game-selected", {
+        detail: { gameId: game.id, gameName: game.name }
+    }));
+
+    // Changes the content of the games view
     showGameInfo(game);
 }
 
@@ -190,6 +198,8 @@ function deselectGame() {
     document.getElementById("selected-game-name").textContent = "No game selected";
     document.getElementById("selected-game-elo-value").textContent = "--";
 
+    window.dispatchEvent(new CustomEvent("game-deselected"));
+
     showHome();
 }
 
@@ -201,23 +211,57 @@ gameList.addEventListener("click", (event) => {
     }
 });
 
-mainContent.addEventListener("click", (event) => {
+gamesView.addEventListener("click", (event) => {
     const card = event.target.closest("[data-select-game]");
     if (card) {
         selectGame(card.dataset.selectGame);
     }
 });
 
+// Main has two views and shows one at a time:
+//   games       the info about the site and the games (this file)
+//   statistics  the statistics of the user (statistics/statistics.js)
+// More can be added for friends tab
+function currentView() {
+    return location.hash === "#statistics" ? "statistics" : "games";
+}
 
-function goHome(event) {
-    event.preventDefault();
+function showView() {
+    const view = currentView();
 
+    gamesView.hidden = view !== "games";
+    statisticsView.hidden = view !== "statistics";
+
+    // Marks the view in the header
+    document.querySelectorAll("#page-top nav a").forEach((link) => {
+        link.classList.toggle("active", link.dataset.view === view);
+    });
+
+    // The settings page replaces the content of the sidebar, so the game list is put back
     const sidebar = document.querySelector("#sidebar");
     if (!sidebar.contains(gameList)) {
         sidebar.replaceChildren(gameList);
     }
 
+    mainContent.scrollTop = 0;
+
+    window.dispatchEvent(new CustomEvent("view-changed", { detail: { view } }));
+}
+
+// Runs when "Statistics" in the header is clicked, and on the back and forward buttons
+window.addEventListener("hashchange", showView);
+
+function goHome(event) {
+    event.preventDefault();
+
     deselectGame();
+
+    // Takes #statistics out of the address without reloading the page
+    if (currentView() !== "games") {
+        history.pushState(null, "", location.pathname + location.search);
+    }
+
+    showView();
 }
 
 // THis lets us have multiple links that go home, without reloading the site if we are in a queue
@@ -233,6 +277,7 @@ async function start() {
     // The home page is shown right away. Then game cards are added to it when
     // the list of games has loaded.
     showHome();
+    showView();
     showMessage(gameList, "Loading games...");
 
     try {
@@ -252,7 +297,7 @@ async function start() {
 
     // No game has been selected yet, so the home page is still showing
     if (selectedGame === null) {
-        renderGameCards(mainContent, games);
+        renderGameCards(gamesView, games);
     }
 }
 

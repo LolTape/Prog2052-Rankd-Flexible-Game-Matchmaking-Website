@@ -9,6 +9,12 @@
     gap: 16px;
 }
 
+/* The statistics view is hidden while the games view is showing. Needed because
+   display: flex above would otherwise win over the hidden attribute. */
+.statistics-container[hidden] {
+    display: none;
+}
+
 .statistics-header {
     flex: 0 0 auto;
 }
@@ -96,26 +102,6 @@
 .content.darkmode .history-item {
     background: #1e2530;
     color: #ffffff;
-}
-
-body[data-page="statistics"] {
-    height: 100vh;
-    overflow: hidden;
-}
-
-body[data-page="statistics"] #page-top,
-body[data-page="statistics"] .footer {
-    flex-shrink: 0;
-}
-
-body[data-page="statistics"] .page-layout,
-body[data-page="statistics"] .right-side,
-body[data-page="statistics"] main.content {
-    min-height: 0;
-}
-
-body[data-page="statistics"] main.content {
-    overflow: hidden;
 }
 
 @media (max-width: 640px) {

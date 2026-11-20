@@ -17,6 +17,13 @@ body {
     overflow-y: auto;
 }
 
+/* The games view inside main. The statistics view is styled in statistics/statistics.css. */
+#games-view {
+    flex: 1 1 auto;
+    align-self: flex-start;
+    min-width: 0;
+}
+
 /* ---------- Colours ---------- */
 .info {
     --info-text: #1F2937;
@@ -33,9 +40,6 @@ body {
     --info-hit: #D64545;
     --info-sunk: #8F2D2D;
 
-    flex: 1 1 auto;
-    align-self: flex-start;
-    min-width: 0;
     box-sizing: border-box;
     padding: 28px 36px 40px;
     color: var(--info-text);

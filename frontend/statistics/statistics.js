@@ -2,7 +2,9 @@ const selectedGame = document.getElementById("selectedGame");
 const winRate = document.getElementById("winRate");
 const totalGamesPlayed = document.getElementById("gamesPlayed");
 const historyList = document.getElementById("historyList");
+const statisticsView = document.getElementById("statistics-view");
 
+// js/games.js sends this when a game is picked in the sidebar
 window.addEventListener("game-selected", (event) => {
     const {gameId, gameName} = event.detail;
 
@@ -12,6 +14,27 @@ window.addEventListener("game-selected", (event) => {
     clearTimeout(refreshTimer);
     refreshSelectedStatistics();
     // loadStatistics(gameId, gameName);
+});
+
+// js/games.js sends this when the user goes back to the home page, so no game is picked
+window.addEventListener("game-deselected", () => {
+    selectedGameId = null;
+    selectedGameName = null;
+    clearTimeout(refreshTimer);
+
+    selectedGame.textContent = "Select a game";
+    winRate.textContent = "0%";
+    totalGamesPlayed.textContent = "0";
+    historyList.replaceChildren();
+});
+
+// js/games.js sends this when the user switches between the games view and the
+// statistics view. The statistics are fetched as soon as the view is opened.
+window.addEventListener("view-changed", (event) => {
+    if (event.detail.view === "statistics") {
+        clearTimeout(refreshTimer);
+        refreshSelectedStatistics();
+    }
 });
 
 // Track the current gameID
@@ -57,7 +80,7 @@ async function loadStatistics(gameId, gameName) {
     }
 }
 
-// Refreshes statistics for the user every 15 seconds.
+// Refreshes statistics for the user every 15 seconds, while the statistics view is showing.
 async function refreshSelectedStatistics() {
     const gameId = selectedGameId;
     const gameName = selectedGameName;
@@ -67,7 +90,7 @@ async function refreshSelectedStatistics() {
         return;
     }
 
-    if (!document.hidden) {
+    if (!document.hidden && !statisticsView.hidden) {
         await loadStatistics(gameId, gameName);
     }
 
