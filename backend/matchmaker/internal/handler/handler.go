@@ -23,10 +23,6 @@ func HandleRequests(
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(queueHandler.GetQueue())
 
-		case consts.GET_MATCH_PATH:
-			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(queueHandler.GetMatch())
-
 		default:
 			http.NotFound(w, r)
 		}

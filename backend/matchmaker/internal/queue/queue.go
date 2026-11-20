@@ -47,7 +47,7 @@ func (h *Handler) JoinQueue(w http.ResponseWriter, r *http.Request) {
 
 	elo := player.UserELOs.TicTacToe.ELO
 
-	added := addPlayerToQueue(req.PlayerID, elo)
+	added := addPlayerToQueue(req.PlayerID, elo, "ticTacToe")
 	if !added {
 		http.Error(w, "Player is already queued", http.StatusConflict)
 		return
@@ -62,7 +62,7 @@ func (h *Handler) JoinQueue(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func addPlayerToQueue(playerID string, elo int) bool {
+func addPlayerToQueue(playerID string, elo int, game string) bool {
 	queueMutex.Lock()
 	defer queueMutex.Unlock()
 
@@ -75,6 +75,7 @@ func addPlayerToQueue(playerID string, elo int) bool {
 	playerQueue = append(playerQueue, model.QueueEntry{
 		PlayerID: playerID,
 		ELO:      elo,
+		Game:     game,
 		QueuedAt: time.Now(),
 	})
 
@@ -91,7 +92,7 @@ func (h *Handler) GetQueue() []model.QueueEntry {
 	return result
 }
 
-func (h *Handler) GetMatch() []string {
+func (h *Handler) GetMatch(game string) []string {
 	queueMutex.Lock()
 	defer queueMutex.Unlock()
 
@@ -103,7 +104,13 @@ func (h *Handler) GetMatch() []string {
 	now := time.Now()
 
 	for i := 0; i < n-1; i++ {
+		if playerQueue[i].Game != game {
+			continue
+		}
 		for j := i + 1; j < n; j++ {
+			if playerQueue[j].Game != game {
+				continue
+			}
 			differenceI := allowedDifference(playerQueue[i], now)
 			differenceJ := allowedDifference(playerQueue[j], now)
 
@@ -115,8 +122,7 @@ func (h *Handler) GetMatch() []string {
 				"Checking match between %q (ELO: %d) and %q (ELO: %d) with allowed difference %.2f",
 				playerQueue[i].PlayerID, playerQueue[i].ELO,
 				playerQueue[j].PlayerID, playerQueue[j].ELO,
-				difference,
-			)
+				difference)
 			if matchmaking.CheckMatch(
 				playerQueue[i],
 				playerQueue[j],
@@ -162,7 +168,7 @@ func (h *Handler) matchAndNotify(game string) {
 		return
 	}
 
-	match := h.GetMatch()
+	match := h.GetMatch(game)
 	if len(match) != 2 {
 		return
 	}
@@ -205,23 +211,47 @@ func (h *Handler) StartMatchmakingWorker() {
 	defer ticker.Stop()
 
 	for range ticker.C {
-		h.matchAndNotify("ticTacToe")
+		games := getQueuedGames()
+
+		for _, game := range games {
+			h.matchAndNotify(game)
+		}
 	}
+}
+
+func getQueuedGames() []string {
+	queueMutex.Lock()
+	defer queueMutex.Unlock()
+
+	games := make(map[string]struct{})
+
+	for _, entry := range playerQueue {
+		if entry.Game != "" {
+			games[entry.Game] = struct{}{}
+		}
+	}
+
+	result := make([]string, 0, len(games))
+
+	for game := range games {
+		result = append(result, game)
+	}
+
+	return result
 }
 
 func (h *Handler) JoinQueuePlayer(
 	ctx context.Context,
 	playerID string,
+	game string,
 ) error {
 	if playerID == "" {
 		return errors.New("player_id is required")
 	}
 
 	var player struct {
-		UserELOs struct {
-			TicTacToe struct {
-				ELO int `json:"elo"`
-			} `json:"ticTacToe"`
+		UserELOs map[string]struct {
+			ELO int `json:"elo"`
 		} `json:"userelos"`
 	}
 
@@ -230,9 +260,14 @@ func (h *Handler) JoinQueuePlayer(
 		return err
 	}
 
-	elo := player.UserELOs.TicTacToe.ELO
+	gameStats, exists := player.UserELOs[game]
+	if !exists {
+		return errors.New("player has no ELO for this game")
+	}
 
-	if !addPlayerToQueue(playerID, elo) {
+	elo := gameStats.ELO
+
+	if !addPlayerToQueue(playerID, elo, game) {
 		return errors.New("player is already queued")
 	}
 

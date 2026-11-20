@@ -74,7 +74,7 @@ func (m *Manager) ServeWS(
 		game,
 	)
 
-	if err := queueHandler.JoinQueuePlayer(r.Context(), playerID); err != nil {
+	if err := queueHandler.JoinQueuePlayer(r.Context(), playerID, game); err != nil {
 		log.Printf("Failed to add player %s to queue: %v", playerID, err)
 		_ = conn.WriteMessage(
 			websocket.CloseMessage,
