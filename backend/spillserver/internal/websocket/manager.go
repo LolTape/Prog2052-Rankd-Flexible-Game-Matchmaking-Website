@@ -233,9 +233,8 @@ func sessionPlayerIndex(session *Session, username string) int {
 
 func (m *Manager) removeClient(c *Client) {
 	m.mu.Lock()
-	defer m.mu.Unlock()
-
 	if !m.clients[c] {
+		m.mu.Unlock()
 		return
 	}
 
@@ -256,30 +255,17 @@ func (m *Manager) removeClient(c *Client) {
 
 	session := c.session
 	c.session = nil
+	var opponentToClose *Client
 
 	if session != nil {
 		session.Players[c.playerIndex] = nil
+		delete(m.session, session.ID)
 
-		if !session.Started {
-			delete(m.session, session.ID)
-			opponent := session.Players[1-c.playerIndex]
-			if opponent != nil && m.clients[opponent] {
-				opponent.session = nil
-				m.send(opponent, Message{
-					Type:      "session.opponent_disconnected",
-					SessionID: session.ID,
-				})
-			}
-		} else if session.Finished {
-			delete(m.session, session.ID)
-		} else {
-			opponentIndex := 1 - c.playerIndex
-			opponent := session.Players[opponentIndex]
-			delete(m.session, session.ID)
-
-			// I tilfellet en player forlater midt i spillet
-			if opponent != nil && m.clients[opponent] {
-				opponent.session = nil
+		opponent := session.Players[1-c.playerIndex]
+		if opponent != nil && m.clients[opponent] {
+			opponent.session = nil
+			opponentToClose = opponent
+			if !session.Finished {
 				m.send(opponent, Message{
 					Type:      "session.opponent_disconnected",
 					SessionID: session.ID,
@@ -288,6 +274,12 @@ func (m *Manager) removeClient(c *Client) {
 		}
 	}
 	close(c.egress)
+	m.mu.Unlock()
+
+	if opponentToClose != nil {
+		// Let the disconnect notice flush before closing the remaining socket.
+		time.AfterFunc(100*time.Millisecond, opponentToClose.cleanup)
+	}
 }
 
 // Funksjonen som encoder kode og sender det
@@ -339,7 +331,7 @@ func (m *Manager) handleMessage(c *Client, data []byte) {
 		if !m.registerPlayer(c, msg.PlayerID) {
 			log.Println("Player registration rejected")
 		}
-		
+
 	default:
 		log.Println("Unknown message type: ", msg.Type)
 	}

@@ -120,6 +120,8 @@ func (c *Client) handleMatchResult(payload json.RawMessage) {
 func (c *Client) cleanup() {
 	c.cleanupOnce.Do(func() {
 		c.manager.removeClient(c)
-		c.connection.Close()
+		if c.connection != nil {
+			c.connection.Close()
+		}
 	})
 }
