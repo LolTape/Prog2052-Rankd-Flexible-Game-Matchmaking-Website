@@ -11,9 +11,8 @@ import (
 )
 
 func Connect() (*kivik.Client, error) {
-	err := godotenv.Load()
-	if err != nil {
-		panic(err)
+	if err := godotenv.Load(); err != nil {
+		return nil, fmt.Errorf("failed to load .env: %w", err)
 	}
 
 	couchURL := os.Getenv("COUCHDB_URL")
@@ -24,12 +23,11 @@ func Connect() (*kivik.Client, error) {
 		"couch",
 		fmt.Sprintf("http://%s:%s@%s:5984/", couchUser, couchPassword, couchURL),
 	)
-
 	if err != nil {
-		panic(err)
+		return nil, fmt.Errorf("failed to create CouchDB client: %w", err)
 	}
 
-	return client, err
+	return client, nil
 }
 
 func GetGameIDs(db *kivik.DB) ([]string, error) {
