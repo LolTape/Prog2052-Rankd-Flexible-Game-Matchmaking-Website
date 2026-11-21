@@ -1,31 +1,177 @@
-.setting-row {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    padding: 0 clamp(1rem, 1.5vw, 1.5rem);
+/* The Settings view (js/user_settings.js).
+ *
+ * The view is wrapped in .info from css/info.css, so it gets the same font and
+ * colours as the info pages, and follows dark mode through the --info variables.
+ */
+
+/* Narrower than the info pages. Two classes, so it wins over .info-inner in css/info.css. */
+.settings .settings-inner {
+    max-width: 640px;
 }
 
-body.darkmode .setting-row {
+/* The menu in the left bar is made of buttons that look like the game list (css/sidebar.css) */
+button.sidebar-item {
+    width: 100%;
+    border-top: 0;
+    border-right: 0;
+    border-bottom: 0;
+    background: none;
+    font-family: inherit;
+    text-align: left;
+}
+
+button.sidebar-item:focus-visible {
+    outline: 2px solid #FB923C;
+    outline-offset: -2px;
+}
+
+/* One setting: the name and explanation on the left, the switch on the right */
+.setting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 12px 0;
+    border-top: 1px solid var(--info-line);
+}
+
+.setting:first-of-type {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.setting-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.setting-name {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.setting-help {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--info-muted);
+    text-wrap: pretty;
+}
+
+/* The forms in Account */
+.settings-form {
+    display: grid;
+    gap: 6px;
+    max-width: 360px;
+}
+
+/* Needed because display: grid above would otherwise win over the hidden attribute */
+.settings-form[hidden] {
+    display: none;
+}
+
+.settings-form label {
+    margin-top: 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.settings-form label:first-child {
+    margin-top: 0;
+}
+
+.settings-form input {
+    padding: 9px 12px;
+    border: 1px solid var(--info-line);
+    border-radius: 8px;
+    background: var(--info-surface);
+    color: var(--info-text);
+    font: inherit;
+}
+
+.settings-form input:focus-visible {
+    outline: 2px solid var(--info-accent);
+    outline-offset: 1px;
+}
+
+.settings-text {
+    margin: 0 0 14px;
+    max-width: 58ch;
+    font-size: 14px;
+    color: var(--info-muted);
+    text-wrap: pretty;
+}
+
+/* The answer after a form is sent */
+.settings-message {
+    margin: 6px 0 0;
+    min-height: 1.5em;
+    font-size: 14px;
+}
+
+.settings-message--error {
+    color: #C62828;
+}
+
+body.darkmode .settings-message--error {
+    color: #FCA5A5;
+}
+
+.settings-message--ok {
+    color: #15803D;
+}
+
+body.darkmode .settings-message--ok {
+    color: #86EFAC;
+}
+
+.settings-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* Same look as the "Search for match" button (css/footer.css) */
+.settings-button {
+    justify-self: start;
+    margin-top: 6px;
+    padding: 10px 20px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: #FB923C;
+    color: #1F2937;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.settings-button:focus-visible {
+    outline: 2px solid var(--info-text);
+    outline-offset: 2px;
+}
+
+.settings-button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.settings-button--danger {
+    background: #D32F2F;
     color: #FFFFFF;
 }
 
-/* Explains where the setting is saved */
-.setting-note {
-    margin: 0;
-    padding: 0 clamp(1rem, 1.5vw, 1.5rem);
-    font-size: 13px;
-    line-height: 1.4;
-    color: #64748B;
-}
-
-body.darkmode .setting-note {
-    color: #A8B7C6;
+.settings-button--plain {
+    border-color: var(--info-line);
+    background: transparent;
+    color: var(--info-text);
 }
 
 /* Toggle button */
 .toggle {
     position: relative;
     display: inline-block;
+    flex: none;
     width: 50px;
     height: 26px;
 }
@@ -63,7 +209,19 @@ body.darkmode .setting-note {
 
 /* The on state */
 .toggle input:checked + .slider {
-    background-color: #555;
+    background-color: #FB923C;
+}
+
+/* The checkbox is hidden, so the keyboard focus is shown on the switch */
+.toggle input:focus-visible + .slider {
+    outline: 2px solid var(--info-text, #1F2937);
+    outline-offset: 2px;
+}
+
+/* A switch that cannot be used, e.g. notifications the browser has blocked */
+.toggle input:disabled + .slider {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 /* Moves the button when turned on */

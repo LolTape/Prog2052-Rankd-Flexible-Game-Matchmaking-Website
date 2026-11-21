@@ -14,6 +14,9 @@ import (
 type Handler struct {
 	Db       *kivik.DB
 	Sessions *kivik.DB
+	// The archived matches. Only used when an account is deleted, to take the
+	// username out of the match history. May be nil.
+	Matches *kivik.DB
 }
 
 const startingElo = 500

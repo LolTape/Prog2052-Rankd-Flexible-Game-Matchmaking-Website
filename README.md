@@ -141,3 +141,19 @@ Here wwe change four fields. We insert the ip address into the matchmaker and ga
 - A new page needs `<script src="js/theme.js"></script>` as the first thing in `<body>`. It must not be `type="module"`, because modules run after the page is drawn.
 - Other scripts use `window.theme.isDark()` and `window.theme.setDark(true)`.
 - The choice is saved in the user's browser with `localStorage` (key `rankd-dark-mode`). Nothing is saved until the user turns dark mode on, turning it off removes it from storage.
+
+## Settings
+
+The Settings view is `index.html#settings`. The left bar shows the categories (General and Account), and main shows the settings of the one that is picked. It is built by `frontend/js/user_settings.js`.
+
+- A setting is a name and a default in `DEFAULTS` in `frontend/js/settings.js`, and a row in `user_settings.js`. Read it with `getSetting("name")` where it is used.
+- Settings are saved in the user's browser with `localStorage` (key `rankd-settings`). Only settings that differ from the default are saved, so nothing is stored for a user who has not changed anything. The last picked game (key `rankd-last-game`) is only saved while "Remember last game" is on.
+- The sounds, the tab title and the notification are in `frontend/js/alerts.js`. The sounds are made in the browser, so there are no sound files.
+- Account uses two endpoints in the logic server (`backend/logic/internal/auth/account.go`). Both ask for the password again.
+
+| Method | Path | Body | Answer |
+|---|---|---|---|
+| `POST` | `/api/password` | `{"currentPassword": "...", "newPassword": "..."}` | `204`. `403` when the current password is wrong, `400` when the new one breaks the length rule. |
+| `DELETE` | `/api/account` | `{"password": "..."}` | `204`. `403` when the password is wrong. |
+
+Deleting an account removes the user document, with the ratings in it, and every session of the user. Archived matches are kept for the opponents, with the username replaced by `[deleted]`.

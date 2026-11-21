@@ -18,7 +18,9 @@ body.darkmode .sidebar {
     padding: 0.5rem 0;
 }
 
-.game {
+/* .game is a game in the game list, .sidebar-item is a choice in the settings menu */
+.game,
+.sidebar-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -30,16 +32,35 @@ body.darkmode .sidebar {
     transition: background 0.15s ease, color 0.15s ease;
 }
 
-.game:hover {
+.game:hover,
+.sidebar-item:hover {
     background: #F8FAFC;
     color: #1F2937;
 }
 
-.game.active {
+.game.active,
+.sidebar-item.active {
     background: #FFFFFF;
     border-left: 3px solid #FB923C;
     color: #1F2937;
     font-weight: 600;
+}
+
+body.darkmode .game,
+body.darkmode .sidebar-item {
+    color: #A8B7C6;
+}
+
+body.darkmode .game:hover,
+body.darkmode .sidebar-item:hover {
+    background: #3A4A59;
+    color: #FFFFFF;
+}
+
+body.darkmode .game.active,
+body.darkmode .sidebar-item.active {
+    background: #1E2530;
+    color: #FFFFFF;
 }
 
 .game-Icon {

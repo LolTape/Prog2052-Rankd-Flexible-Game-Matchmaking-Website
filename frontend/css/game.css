@@ -257,3 +257,88 @@ body.darkmode .game-hud #game-status {
 
     box-shadow: 0 0 0 4px rgba(159, 32, 32, 0.2);
 }
+
+/* ---------- The question before leaving a running match (js/game/main.js) ---------- */
+.leave-dialog {
+    width: min(92vw, 380px);
+    padding: 22px 24px;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    background: #FFFFFF;
+    color: #1F2937;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+    box-shadow: 0 16px 40px rgba(31, 41, 55, 0.2);
+}
+
+.leave-dialog::backdrop {
+    background: rgba(31, 41, 55, 0.45);
+}
+
+.leave-dialog h2 {
+    margin: 0 0 8px;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.leave-dialog p {
+    margin: 0 0 18px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: #64748B;
+}
+
+.leave-dialog-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.leave-dialog button {
+    padding: 10px 18px;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.leave-dialog button:focus-visible {
+    outline: 2px solid #1F2937;
+    outline-offset: 2px;
+}
+
+.leave-dialog-stay {
+    border: 1px solid transparent;
+    background: #FB923C;
+    color: #1F2937;
+}
+
+.leave-dialog-leave {
+    border: 1px solid #D32F2F;
+    background: transparent;
+    color: #C62828;
+}
+
+body.darkmode .leave-dialog {
+    border-color: #55677B;
+    background: #2E3B47;
+    color: #FFFFFF;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+body.darkmode .leave-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+}
+
+body.darkmode .leave-dialog p {
+    color: #A8B7C6;
+}
+
+body.darkmode .leave-dialog button:focus-visible {
+    outline-color: #FFFFFF;
+}
+
+body.darkmode .leave-dialog-leave {
+    border-color: #FCA5A5;
+    color: #FCA5A5;
+}

@@ -1,4 +1,3 @@
-import { setupNavigation } from "./navigation.js";
 import { HTTP_UNAUTHORIZED } from "./http_status.js";
 
 const links = document.querySelectorAll("#page-top nav a");
@@ -60,8 +59,6 @@ document.addEventListener("keydown", (event) => {
         setProfileMenu(false);
     }
 });
-
-setupNavigation();
 
 logoutButton.addEventListener("click", async () => {
     fetch("/api/logout", {

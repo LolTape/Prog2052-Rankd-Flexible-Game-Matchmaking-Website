@@ -17,6 +17,8 @@ const (
 	REGISTER_PATH = "/api/register"
 	STATS_PATH    = "/api/statistics"
 	GAMES_PATH    = "/api/games"
+	PASSWORD_PATH = "/api/password"
+	ACCOUNT_PATH  = "/api/account"
 )
 
 const (

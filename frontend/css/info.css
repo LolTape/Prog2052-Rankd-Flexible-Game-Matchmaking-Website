@@ -17,8 +17,9 @@ body {
     overflow-y: auto;
 }
 
-/* The games view inside main. The statistics view is styled in statistics/statistics.css. */
-#games-view {
+/* The games view and the settings view inside main. The statistics view is styled in statistics/statistics.css. */
+#games-view,
+#settings-view {
     flex: 1 1 auto;
     align-self: flex-start;
     min-width: 0;

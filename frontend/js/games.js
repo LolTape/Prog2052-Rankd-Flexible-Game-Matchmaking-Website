@@ -1,11 +1,14 @@
 import { loadGames } from "./game/registry.js";
 import { inQueue, searchForMatch } from "./queue.js";
 import { info as homeInfo } from "./home.info.js";
+import { getLastGame, setLastGame } from "./settings.js";
+import { showSettings } from "./user_settings.js";
 
 const gameList = document.querySelector("#game-list");
 const mainContent = document.querySelector("#mainContent");
 const gamesView = document.querySelector("#games-view");
 const statisticsView = document.querySelector("#statistics-view");
+const settingsView = document.querySelector("#settings-view");
 const matchingButton = document.getElementById("searchForMatch-btn");
 const homeLinks = document.querySelectorAll(".home-link");
 
@@ -175,6 +178,9 @@ function selectGame(id) {
 
     updateSelectedGameElo(game);
 
+    // Remembered for the next visit, if the user has turned that setting on
+    setLastGame(game.id);
+
     // Tells the rest of the page which game was picked. statistics/statistics.js
     // listens for this to load the statistics for the game.
     window.dispatchEvent(new CustomEvent("game-selected", {
@@ -218,12 +224,19 @@ gamesView.addEventListener("click", (event) => {
     }
 });
 
-// Main has two views and shows one at a time:
+// Main has three views and shows one at a time:
 //   games       the info about the site and the games (this file)
 //   statistics  the statistics of the user (statistics/statistics.js)
+//   settings    the settings of the user (js/user_settings.js)
 // More can be added for friends tab
 function currentView() {
-    return location.hash === "#statistics" ? "statistics" : "games";
+    if (location.hash === "#statistics") {
+        return "statistics";
+    }
+    if (location.hash === "#settings") {
+        return "settings";
+    }
+    return "games";
 }
 
 function showView() {
@@ -231,15 +244,18 @@ function showView() {
 
     gamesView.hidden = view !== "games";
     statisticsView.hidden = view !== "statistics";
+    settingsView.hidden = view !== "settings";
 
     // Marks the view in the header
     document.querySelectorAll("#page-top nav a").forEach((link) => {
         link.classList.toggle("active", link.dataset.view === view);
     });
 
-    // The settings page replaces the content of the sidebar, so the game list is put back
+    // The left bar shows the settings menu in the settings view, and the game list in the other views
     const sidebar = document.querySelector("#sidebar");
-    if (!sidebar.contains(gameList)) {
+    if (view === "settings") {
+        showSettings(sidebar, settingsView);
+    } else if (!sidebar.contains(gameList)) {
         sidebar.replaceChildren(gameList);
     }
 
@@ -248,8 +264,16 @@ function showView() {
     window.dispatchEvent(new CustomEvent("view-changed", { detail: { view } }));
 }
 
-// Runs when "Statistics" in the header is clicked, and on the back and forward buttons
+// Runs when "Statistics" in the header or "Settings" in the profile menu is clicked,
+// and on the back and forward buttons
 window.addEventListener("hashchange", showView);
+
+// The "Remember last game" setting was turned on while a game is picked, so that game is remembered
+window.addEventListener("setting-changed", (event) => {
+    if (event.detail.name === "rememberGame" && event.detail.value && selectedGame !== null) {
+        setLastGame(selectedGame);
+    }
+});
 
 function goHome(event) {
     event.preventDefault();
@@ -298,6 +322,12 @@ async function start() {
     // No game has been selected yet, so the home page is still showing
     if (selectedGame === null) {
         renderGameCards(gamesView, games);
+    }
+
+    // Picks the game from the last visit, if the user has turned that setting on
+    const lastGame = getLastGame();
+    if (selectedGame === null && games.some((game) => game.id === lastGame)) {
+        selectGame(lastGame);
     }
 }
 
