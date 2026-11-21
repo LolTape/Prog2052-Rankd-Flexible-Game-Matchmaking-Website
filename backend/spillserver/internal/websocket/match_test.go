@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"spillserver/internal/elo"
+
 	"github.com/go-kivik/kivik/v4/driver"
 	"github.com/go-kivik/kivik/v4/mockdb"
 )
@@ -171,7 +173,8 @@ func TestFinishMatchPersistsWinnerAndStatus(t *testing.T) {
 	}
 
 	manager := NewManager(nil, matches)
-	if err := manager.finishMatch(context.Background(), "match-1", "player1"); err != nil {
+	result := elo.MatchResult{Winner: "player1"}
+	if err := manager.finishMatch(context.Background(), "match-1", result); err != nil {
 		t.Fatalf("finishMatch() returned an error: %v", err)
 	}
 
@@ -215,7 +218,8 @@ func TestFinishMatchRetriesRevisionConflict(t *testing.T) {
 	dbMock.ExpectPut().WithDocID("match-1").WillReturn("3-finished")
 
 	manager := NewManager(nil, matches)
-	if err := manager.finishMatch(context.Background(), "match-1", "player1"); err != nil {
+	result := elo.MatchResult{Winner: "player1"}
+	if err := manager.finishMatch(context.Background(), "match-1", result); err != nil {
 		t.Fatalf("finishMatch() did not retry the conflict: %v", err)
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
@@ -226,7 +230,7 @@ func TestFinishMatchRetriesRevisionConflict(t *testing.T) {
 // TestFinishMatchReturnsErrorForMissingDocument propagates a failed match lookup.
 func TestFinishMatchReturnsErrorForMissingDocument(t *testing.T) {
 	manager := NewManager(nil, newMemoryDatabase(t, "matches"))
-	if err := manager.finishMatch(context.Background(), "missing", "player1"); err == nil {
+	if err := manager.finishMatch(context.Background(), "missing", elo.MatchResult{Winner: "player1"}); err == nil {
 		t.Fatal("expected missing match document to return an error")
 	}
 }
