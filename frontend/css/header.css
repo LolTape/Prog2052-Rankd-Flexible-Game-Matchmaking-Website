@@ -14,7 +14,7 @@ body {
     display: flex;
 }
 
-#page-top.darkmode {
+body.darkmode #page-top {
     border: 1px solid #55677B ;
     background-color: #1E2530;
     padding: 20px;
@@ -54,7 +54,7 @@ body {
     
 }
 
-#page-top.darkmode nav a.active {
+body.darkmode #page-top nav a.active {
     color: #412402;
     background-color:  #FB923C;;
     
@@ -65,35 +65,18 @@ body {
     background-color: #FB923C;
 }
 
-#page-top.darkmode nav a:hover {
+body.darkmode #page-top nav a:hover {
     color: #FFFFFF;
     background-color: #FB923C;
 }
 
-.profile-menu {
-    display: none;
-    position: absolute;
-    right: 0;
-    top: 60px;
-    background-color: white;
-    padding: 10px;
-    border-radius: 8px;
-}
-
+/* ---------- Profile: username, picture and the menu under the picture ---------- */
 .profile {
     position: relative;
     margin-left: auto;
     display: flex;
     align-items: center;
     gap: 10px;
-}
-
-.profile.active .profile-menu {
-    display: block;
-}
-
-.userlogo {
-    width: 50px;
 }
 
 #username {
@@ -105,3 +88,93 @@ body {
 
 }
 
+body.darkmode #username {
+    color: #A8B7C6;
+}
+
+/* Pressing the picture opens the menu (js/script.js) */
+.userlogo {
+    width: 50px;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.userlogo:focus-visible {
+    outline: 2px solid #FB923C;
+    outline-offset: 3px;
+}
+
+/* The picture is black, so it is turned white on the dark header */
+body.darkmode .userlogo {
+    filter: invert(1);
+}
+
+.profile-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 10;
+    min-width: 180px;
+    padding: 6px;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    background-color: #FFFFFF;
+    box-shadow: 0 8px 24px rgba(31, 41, 55, 0.12);
+}
+
+.profile.active .profile-menu {
+    display: block;
+}
+
+.profile-menu a {
+    display: block;
+    padding: 9px 12px;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: 500;
+    color: #1F2937;
+    text-decoration: none;
+}
+
+.profile-menu a:hover {
+    background-color: #F1F5F9;
+}
+
+.profile-menu a:focus-visible {
+    outline: 2px solid #FB923C;
+    outline-offset: -2px;
+}
+
+/* A thin line sets Logout apart from the other choices */
+#logout-link {
+    position: relative;
+    margin-top: 9px;
+}
+
+#logout-link::before {
+    content: "";
+    position: absolute;
+    top: -5px;
+    left: 6px;
+    right: 6px;
+    border-top: 1px solid #E2E8F0;
+}
+
+body.darkmode .profile-menu {
+    border-color: #55677B;
+    background-color: #2E3B47;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+body.darkmode .profile-menu a {
+    color: #FFFFFF;
+}
+
+body.darkmode .profile-menu a:hover {
+    background-color: #1E2530;
+}
+
+body.darkmode #logout-link::before {
+    border-top-color: #55677B;
+}

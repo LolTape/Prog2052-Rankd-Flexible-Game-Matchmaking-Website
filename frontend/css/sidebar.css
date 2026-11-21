@@ -5,7 +5,7 @@
     display: flex;
 }
 
-.sidebar.darkmode {
+body.darkmode .sidebar {
     border: 1px solid #55677B;
     background-color: #2E3B47;
     width: 20%;

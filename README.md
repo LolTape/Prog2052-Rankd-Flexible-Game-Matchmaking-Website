@@ -132,3 +132,12 @@ Then insert this into the server list:
 ```
 
 Here wwe change four fields. We insert the ip address into the matchmaker and game server fields, and then we tell the router/matchmaker what the server is in the type fields, this has to be at the same index as the ip. We use a games id to tell the type. 
+
+## Dark mode
+
+`frontend/js/theme.js` is loaded first in `<body>` on every page. If the user has turned dark mode on in Settings, it puts the class `darkmode` on `<body>` before the page is drawn.
+
+- Write dark styles as `body.darkmode .your-class { ... }`. Do not put the `darkmode` class on other elements.
+- A new page needs `<script src="js/theme.js"></script>` as the first thing in `<body>`. It must not be `type="module"`, because modules run after the page is drawn.
+- Other scripts use `window.theme.isDark()` and `window.theme.setDark(true)`.
+- The choice is saved in the user's browser with `localStorage` (key `rankd-dark-mode`). Nothing is saved until the user turns dark mode on, turning it off removes it from storage.

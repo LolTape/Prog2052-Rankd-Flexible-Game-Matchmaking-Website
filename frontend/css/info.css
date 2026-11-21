@@ -48,8 +48,8 @@ body {
     line-height: 1.55;
 }
 
-/* Dark mode is the .darkmode class that js/user_settings.js puts on main */
-.content.darkmode .info {
+/* Dark mode is the .darkmode class that js/theme.js puts on body */
+body.darkmode .info {
     --info-text: #FFFFFF;
     --info-muted: #A8B7C6;
     --info-line: #55677B;

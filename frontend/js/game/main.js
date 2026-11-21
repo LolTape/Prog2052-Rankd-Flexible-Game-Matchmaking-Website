@@ -1,6 +1,6 @@
 // Entry point for game/index.html.
 // Handles everything that is the same for all games (login check, session
-// connection, status line, home button, theme) and hands the rest to the
+// connection, status line, home button) and hands the rest to the
 // game module picked by the ?game= URL parameter.
 import { connect, sendMessage, onMessage } from "../websocket.js";
 import { getGame } from "./registry.js";
@@ -13,21 +13,11 @@ const gameId = params.get("game");
 const root = document.getElementById("game-root");
 const gameStatus = document.getElementById("game-status");
 const homeButton = document.getElementById("home-button");
-const themeToggle = document.getElementById("theme-toggle");
 const moveTimer = document.getElementById("move-timer");
 const playerBoxes = [
     document.getElementById("player-one"),
     document.getElementById("player-two")
 ];
-
-themeToggle.addEventListener("click", () => {
-    document.body.classList.toggle("darkmode");
-    document.querySelector("#page-top").classList.toggle("darkmode");
-
-    themeToggle.textContent = document.body.classList.contains("darkmode")
-        ? "Light mode"
-        : "Dark mode";
-});
 
 
 const OPPONENT_GRACE_MS = 2000;
