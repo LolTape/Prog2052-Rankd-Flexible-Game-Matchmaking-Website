@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 // newTestClient creates a client with a buffered outbound queue for manager tests.
@@ -155,6 +156,7 @@ func TestRemoveClientNotifiesOpponentAndRemovesSession(t *testing.T) {
 	manager := NewManager(nil, nil)
 	alice := newTestClient("alice-client")
 	bob := newTestClient("bob-client")
+	alice.manager, bob.manager = manager, manager
 	session := &Session{
 		ID:        "match-1",
 		PlayerIDs: [2]string{"alice", "bob"},
@@ -179,6 +181,14 @@ func TestRemoveClientNotifiesOpponentAndRemovesSession(t *testing.T) {
 	if message.Type != "session.opponent_disconnected" || message.SessionID != session.ID {
 		t.Errorf("opponent notification = %+v", message)
 	}
+	select {
+	case _, open := <-bob.egress:
+		if open {
+			t.Error("remaining player's outgoing channel stayed open")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("remaining player's connection was not cleaned up")
+	}
 	if _, open := <-alice.egress; open {
 		t.Error("disconnected client's outgoing channel was not closed")
 	}
@@ -189,6 +199,7 @@ func TestRemovePendingClientRemovesSession(t *testing.T) {
 	manager := NewManager(nil, nil)
 	alice := newTestClient("alice-client")
 	bob := newTestClient("bob-client")
+	alice.manager, bob.manager = manager, manager
 	session := &Session{
 		ID:        "match-1",
 		PlayerIDs: [2]string{"alice", "bob"},
@@ -208,6 +219,14 @@ func TestRemovePendingClientRemovesSession(t *testing.T) {
 	message := readQueuedMessage(t, bob)
 	if message.Type != "session.opponent_disconnected" || message.SessionID != session.ID {
 		t.Errorf("opponent notification = %+v", message)
+	}
+	select {
+	case _, open := <-bob.egress:
+		if open {
+			t.Error("remaining player's outgoing channel stayed open")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("remaining player's connection was not cleaned up")
 	}
 }
 
