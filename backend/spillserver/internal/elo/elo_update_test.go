@@ -98,7 +98,7 @@ func TestUpdateMatchChangesOnlyTheSelectedGame(t *testing.T) {
 			})
 
 			updater := EloUpdater{Users: users}
-			err := updater.UpdateMatch(context.Background(), MatchResult{
+			_, err := updater.UpdateMatch(context.Background(), MatchResult{
 				Type:    test.game,
 				Winner:  test.winner,
 				Player1: "alice",
@@ -164,7 +164,7 @@ func TestUpdateMatchRejectsInvalidResultsWithoutChangingUsers(t *testing.T) {
 			storeUser(t, users, authUser{Username: "alice", UserElos: EloList{TicTacToe: GameElo{Elo: 1000}}})
 			storeUser(t, users, authUser{Username: "bob", UserElos: EloList{TicTacToe: GameElo{Elo: 1000}}})
 
-			err := (&EloUpdater{Users: users}).UpdateMatch(context.Background(), test.result)
+			_, err := (&EloUpdater{Users: users}).UpdateMatch(context.Background(), test.result)
 			if err == nil {
 				t.Fatal("expected invalid result to be rejected")
 			}
@@ -183,7 +183,7 @@ func TestUpdateMatchReturnsErrorWhenPlayerIsMissing(t *testing.T) {
 	users := newUserDatabase(t)
 	storeUser(t, users, authUser{Username: "alice"})
 
-	err := (&EloUpdater{Users: users}).UpdateMatch(context.Background(), MatchResult{
+	_, err := (&EloUpdater{Users: users}).UpdateMatch(context.Background(), MatchResult{
 		Type: string(GameTicTacToe), Winner: "player1", Player1: "alice", Player2: "missing",
 	})
 	if err == nil {

@@ -8,8 +8,8 @@ import (
 	"spillserver/internal/elo"
 )
 
-// TestHandleMatchResultClaimsSessionBeforeRejectingInvalidResults documents that a received result claims the session before validation.
-func TestHandleMatchResultClaimsSessionBeforeRejectingInvalidResults(t *testing.T) {
+// TestHandleMatchResultDoesNotClaimSessionForInvalidResults checks invalid results do not strand a session.
+func TestHandleMatchResultDoesNotClaimSessionForInvalidResults(t *testing.T) {
 	tests := []struct {
 		name    string
 		payload json.RawMessage
@@ -27,11 +27,11 @@ func TestHandleMatchResultClaimsSessionBeforeRejectingInvalidResults(t *testing.
 
 			client.handleMatchResult(test.payload)
 
-			if !session.Finished {
-				t.Error("received result did not claim the session before validation")
+			if session.Finished {
+				t.Error("invalid result marked the session finished")
 			}
 			if manager.session[session.ID] != session {
-				t.Error("rejected result unexpectedly removed the session")
+				t.Error("invalid result unexpectedly removed the session")
 			}
 		})
 	}
