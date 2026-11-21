@@ -1,16 +1,18 @@
 import { loadGames } from "./game/registry.js";
 import { inQueue, searchForMatch } from "./queue.js";
-
+import { info as homeInfo } from "./home.info.js";
 
 const gameList = document.querySelector("#game-list");
 const mainContent = document.querySelector("#mainContent");
+const gamesView = document.querySelector("#games-view");
+const statisticsView = document.querySelector("#statistics-view");
 const matchingButton = document.getElementById("searchForMatch-btn");
+const homeLinks = document.querySelectorAll(".home-link");
 
 let games = [];
 let selectedGame = null;
 
-// Builds the game selector from the list of games in the database, so a game
-// added there shows up here without touching the HTML.
+// Builds the game selector from the list of games in the database.
 export function renderGames(container, games) {
     const items = games.map((game) => {
         const item = document.createElement("div");
@@ -47,6 +49,114 @@ function showMessage(container, text) {
     container.replaceChildren(message);
 }
 
+// Shows the name and description from the database, in the same layout as the info pages. Used for games that have no
+// info file yet.
+function showFallback(game) {
+    const article = document.createElement("article");
+    article.classList.add("info", "info-game");
+
+    const inner = document.createElement("div");
+    inner.classList.add("info-inner");
+
+    const heading = document.createElement("h1");
+    heading.classList.add("info-title");
+    heading.textContent = game.name;
+
+    const description = document.createElement("p");
+    description.classList.add("info-lead");
+    description.textContent = game.description;
+
+    inner.append(heading, description);
+
+    if (!game.playable) {
+        const note = document.createElement("p");
+        note.classList.add("info-note");
+        note.textContent = "This game is coming soon.";
+        inner.append(note);
+    }
+
+    article.append(inner);
+    gamesView.replaceChildren(article);
+}
+
+function fillGameFacts(root, game) {
+    const facts = {
+        turnSeconds: game.turnSeconds,
+        playable: game.playable,
+        comingSoon: !game.playable
+    };
+
+    root.querySelectorAll("[data-if]").forEach((element) => {
+        if (!facts[element.dataset.if]) {
+            element.remove();
+        }
+    });
+
+    root.querySelectorAll("[data-fill]").forEach((element) => {
+        const value = facts[element.dataset.fill];
+        if (value !== undefined && typeof value !== "boolean") {
+            element.textContent = value;
+        }
+    });
+}
+
+// Injects the game's info HTML (js/game/<module>.info.js) into the main content. Games without an info file, or whose
+// file fails to load, show their name and description from the database instead.
+async function showGameInfo(game) {
+    let html = "";
+
+    if (game.loadInfo) {
+        try {
+            html = await game.loadInfo();
+        } catch (error) {
+            console.warn(`No info page for "${game.id}":`, error);
+        }
+    }
+
+    // The user may have picked another game while the info was loading
+    if (selectedGame !== game.id) {
+        return;
+    }
+
+    if (typeof html !== "string" || html.trim() === "") {
+        showFallback(game);
+        return;
+    }
+
+    gamesView.innerHTML = html;
+    fillGameFacts(gamesView, game);
+    mainContent.scrollTop = 0;
+}
+
+// Shows the home page.
+function showHome() {
+    gamesView.innerHTML = homeInfo;
+    if (games.length > 0) {
+        renderGameCards(gamesView, games);
+    }
+    mainContent.scrollTop = 0;
+}
+
+// Builds the clickable game cards on the home page from the list of games in the database.
+function renderGameCards(root, games) {
+    const list = root.querySelector("[data-fill-list='games']");
+    const template = list?.querySelector("template");
+    if (!list || !template) {
+        return;
+    }
+
+    const cards = games.map((game) => {
+        const card = template.content.firstElementChild.cloneNode(true);
+        const button = card.querySelector(".info-game-card");
+        button.dataset.selectGame = game.id;
+        card.querySelector("[data-fill='name']").textContent = game.name;
+        card.querySelector("[data-fill='description']").textContent = game.description;
+        fillGameFacts(card, game);
+        return card;
+    });
+    list.replaceChildren(...cards);
+}
+
 function selectGame(id) {
     const game = games.find((item) => item.id === id);
     if (!game) {
@@ -65,26 +175,35 @@ function selectGame(id) {
 
     updateSelectedGameElo(game);
 
-    // Changes the main content of the page
-    const heading = document.createElement("h1");
-    heading.textContent = game.name;
-    const description = document.createElement("p");
-    description.textContent = game.description;
-    if (document.body.dataset.page === "statistics") {
-        window.dispatchEvent(new CustomEvent("game-selected", {
-            detail: { gameId: game.id, gameName: game.name }
-        }));
-    } else {
-        const heading = document.createElement("h1");
-        heading.textContent = game.name;
-        const description = document.createElement("p");
-        description.textContent = game.description;
-        mainContent.replaceChildren(heading, description);
-}
+    // Tells the rest of the page which game was picked. statistics/statistics.js
+    // listens for this to load the statistics for the game.
+    window.dispatchEvent(new CustomEvent("game-selected", {
+        detail: { gameId: game.id, gameName: game.name }
+    }));
+
+    // Changes the content of the games view
+    showGameInfo(game);
 }
 
-// One listener on the list instead of one per game, so it keeps working
-// when the list is rendered again.
+// Goes back to the home page.
+function deselectGame() {
+    selectedGame = null;
+
+    gameList.querySelectorAll(".game").forEach((item) => {
+        item.classList.remove("active");
+    });
+
+    matchingButton.disabled = false;
+
+    document.getElementById("selected-game-name").textContent = "No game selected";
+    document.getElementById("selected-game-elo-value").textContent = "--";
+
+    window.dispatchEvent(new CustomEvent("game-deselected"));
+
+    showHome();
+}
+
+// One listener on the list instead of one per game.
 gameList.addEventListener("click", (event) => {
     const game = event.target.closest(".game");
     if (game) {
@@ -92,11 +211,73 @@ gameList.addEventListener("click", (event) => {
     }
 });
 
+gamesView.addEventListener("click", (event) => {
+    const card = event.target.closest("[data-select-game]");
+    if (card) {
+        selectGame(card.dataset.selectGame);
+    }
+});
+
+// Main has two views and shows one at a time:
+//   games       the info about the site and the games (this file)
+//   statistics  the statistics of the user (statistics/statistics.js)
+// More can be added for friends tab
+function currentView() {
+    return location.hash === "#statistics" ? "statistics" : "games";
+}
+
+function showView() {
+    const view = currentView();
+
+    gamesView.hidden = view !== "games";
+    statisticsView.hidden = view !== "statistics";
+
+    // Marks the view in the header
+    document.querySelectorAll("#page-top nav a").forEach((link) => {
+        link.classList.toggle("active", link.dataset.view === view);
+    });
+
+    // The settings page replaces the content of the sidebar, so the game list is put back
+    const sidebar = document.querySelector("#sidebar");
+    if (!sidebar.contains(gameList)) {
+        sidebar.replaceChildren(gameList);
+    }
+
+    mainContent.scrollTop = 0;
+
+    window.dispatchEvent(new CustomEvent("view-changed", { detail: { view } }));
+}
+
+// Runs when "Statistics" in the header is clicked, and on the back and forward buttons
+window.addEventListener("hashchange", showView);
+
+function goHome(event) {
+    event.preventDefault();
+
+    deselectGame();
+
+    // Takes #statistics out of the address without reloading the page
+    if (currentView() !== "games") {
+        history.pushState(null, "", location.pathname + location.search);
+    }
+
+    showView();
+}
+
+// THis lets us have multiple links that go home, without reloading the site if we are in a queue
+homeLinks.forEach((link) => {
+    link.addEventListener("click", goHome);
+});
+
 matchingButton.addEventListener("click", () => {
     searchForMatch(selectedGame);
 });
 
 async function start() {
+    // The home page is shown right away. Then game cards are added to it when
+    // the list of games has loaded.
+    showHome();
+    showView();
     showMessage(gameList, "Loading games...");
 
     try {
@@ -113,6 +294,11 @@ async function start() {
     }
 
     renderGames(gameList, games);
+
+    // No game has been selected yet, so the home page is still showing
+    if (selectedGame === null) {
+        renderGameCards(gamesView, games);
+    }
 }
 
 start();

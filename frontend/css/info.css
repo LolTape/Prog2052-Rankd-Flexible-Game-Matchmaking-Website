@@ -1,0 +1,677 @@
+/* Information pages shown in the main content of index.html.
+ *
+ * The HTML comes from strings: js/home.info.js for the home page and
+ * js/game/<module>.info.js for each game. js/games.js injects them into
+ * <main id="mainContent">.
+ */
+
+body {
+    height: 100vh;
+}
+
+.page-layout {
+    min-height: 0;
+}
+
+.content {
+    overflow-y: auto;
+}
+
+/* The games view inside main. The statistics view is styled in statistics/statistics.css. */
+#games-view {
+    flex: 1 1 auto;
+    align-self: flex-start;
+    min-width: 0;
+}
+
+/* ---------- Colours ---------- */
+.info {
+    --info-text: #1F2937;
+    --info-muted: #64748B;
+    --info-line: #E2E8F0;
+    --info-surface: #F8FAFC;
+    --info-accent: #FB923C;
+    --info-accent-text: #C2410C;
+    --info-accent-tint: #FFF1E3;
+    --info-track: #E9EEF4;
+    --info-bar: #55677B;
+    --info-water: #DBE7F1;
+    --info-ship: #55677B;
+    --info-hit: #D64545;
+    --info-sunk: #8F2D2D;
+
+    box-sizing: border-box;
+    padding: 28px 36px 40px;
+    color: var(--info-text);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+}
+
+/* Dark mode is the .darkmode class that js/user_settings.js puts on main */
+.content.darkmode .info {
+    --info-text: #FFFFFF;
+    --info-muted: #A8B7C6;
+    --info-line: #55677B;
+    --info-surface: #2E3B47;
+    --info-accent-text: #FDBA74;
+    --info-accent-tint: rgba(251, 146, 60, 0.18);
+    --info-track: #1E2530;
+    --info-bar: #A8B7C6;
+    --info-water: #3A4A59;
+    --info-ship: #A8B7C6;
+}
+
+.info *,
+.info *::before,
+.info *::after {
+    box-sizing: border-box;
+}
+
+.info-inner {
+    max-width: 960px;
+}
+
+/* ---------- Top of the page: title, lead, facts and a figure ---------- */
+.info-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 40px;
+    align-items: center;
+}
+
+.info-title {
+    margin: 0;
+    max-width: 16ch;
+    font-size: 34px;
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+}
+
+/* A game name is short, so it does not need the narrow measure */
+.info-game .info-title {
+    max-width: none;
+}
+
+.info-lead {
+    margin: 12px 0 0;
+    max-width: 58ch;
+    font-size: 16px;
+    color: var(--info-muted);
+    text-wrap: pretty;
+}
+
+/* Small facts in a row: label above, value below, a thin line between them */
+.info-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 0;
+    margin: 18px 0 0;
+}
+
+.info-meta div {
+    display: flex;
+    flex-direction: column;
+    padding: 0 20px;
+    border-left: 1px solid var(--info-line);
+}
+
+.info-meta div:first-child {
+    padding-left: 0;
+    border-left: 0;
+}
+
+.info-meta dt {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--info-muted);
+}
+
+.info-meta dd {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Figures ---------- */
+.info-figure {
+    margin: 0;
+}
+
+.info-figure figcaption {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--info-muted);
+    text-wrap: pretty;
+}
+
+/* A board with its caption or legend next to it */
+.info-figure--board {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 22px;
+}
+
+.info-figure--board figcaption {
+    margin: 0;
+    max-width: 22ch;
+}
+
+/* ---------- Home: how the matchmaker widens its search ----------
+ * One row for every 20 seconds waited. The bar is the range of opponent
+ * ratings the matchmaker accepts, centred on your own rating.
+ */
+.info-window {
+    padding: 16px 18px 12px;
+    border: 1px solid var(--info-line);
+    border-radius: 10px;
+    background: var(--info-surface);
+}
+
+.info-window-head,
+.info-window-row {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 64px;
+    column-gap: 12px;
+    align-items: center;
+}
+
+.info-window-head {
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--info-muted);
+}
+
+.info-window-head span:nth-child(2) {
+    text-align: center;
+}
+
+.info-window-head span:nth-child(3) {
+    text-align: right;
+}
+
+.info-window-rows {
+    position: relative;
+    display: grid;
+    row-gap: 7px;
+    padding-bottom: 24px;
+}
+
+/* The line through the middle of every bar is your own rating */
+.info-window-rows::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: -3px;
+    bottom: 18px;
+    left: calc(56px + (100% - 132px) / 2 - 1px);
+    width: 2px;
+    border-radius: 1px;
+    background: var(--info-accent);
+}
+
+.info-window-rows::after {
+    content: "Your rating";
+    position: absolute;
+    bottom: 0;
+    left: calc(56px + (100% - 132px) / 2);
+    transform: translateX(-50%);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--info-accent-text);
+}
+
+.info-window-time,
+.info-window-range {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--info-muted);
+}
+
+.info-window-range {
+    text-align: right;
+    font-weight: 600;
+    color: var(--info-text);
+}
+
+.info-window-track {
+    display: block;
+    height: 14px;
+    border-radius: 3px;
+    background: var(--info-track);
+}
+
+.info-window-bar {
+    display: block;
+    width: var(--w);
+    height: 100%;
+    margin: 0 auto;
+    border-radius: 3px;
+    background: var(--info-bar);
+}
+
+/* Last row: anyone in the queue, so the bar is striped instead of solid */
+.info-window-row--any .info-window-bar {
+    background: repeating-linear-gradient(
+        90deg,
+        var(--info-bar) 0 5px,
+        transparent 5px 9px
+    );
+}
+
+/* ---------- Sections ---------- */
+.info-section {
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px solid var(--info-line);
+}
+
+.info-heading {
+    margin: 0 0 14px;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+/* Numbered steps. Only for things that happen in order. */
+.info-steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: info-step;
+}
+
+.info-steps--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.info-steps li {
+    counter-increment: info-step;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 2px;
+    align-content: start;
+}
+
+.info-steps li::before {
+    content: counter(info-step);
+    grid-row: 1 / span 2;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--info-line);
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--info-accent-text);
+}
+
+.info-steps strong {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.info-steps span {
+    grid-column: 2;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--info-muted);
+    text-wrap: pretty;
+}
+
+/* Two sections side by side */
+.info-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 40px;
+}
+
+/* Short rules, one per line */
+.info-rules {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--info-muted);
+}
+
+.info-rules li {
+    position: relative;
+    padding-left: 14px;
+    text-wrap: pretty;
+}
+
+.info-rules li::before {
+    content: "";
+    position: absolute;
+    top: 0.6em;
+    left: 0;
+    width: 4px;
+    height: 4px;
+    border-radius: 1px;
+    background: var(--info-accent);
+}
+
+.info-note {
+    margin: 12px 0 0;
+    font-size: 13px;
+    color: var(--info-muted);
+    text-wrap: pretty;
+}
+
+/* ---------- Home: rating points at stake per game ----------
+ * Three bars that step down, 1px per rating point (--k).
+ */
+.info-ladder {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 10px;
+    max-width: 340px;
+    margin-top: 18px;
+}
+
+.info-ladder-step {
+    display: flex;
+    flex-direction: column;
+}
+
+.info-ladder-plot {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 74px;
+    border-bottom: 1px solid var(--info-line);
+}
+
+.info-ladder-plot strong {
+    margin-bottom: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.info-ladder-bar {
+    display: block;
+    height: calc(var(--k) * 1px);
+    border-radius: 3px 3px 0 0;
+    background: var(--info-bar);
+}
+
+.info-ladder-step:first-child .info-ladder-bar {
+    background: var(--info-accent);
+}
+
+.info-ladder-label {
+    margin-top: 6px;
+    font-size: 12px;
+    text-align: center;
+    color: var(--info-muted);
+}
+
+/* ---------- Home: the list of games ----------
+ * js/games.js builds one card per game from the <template> in home.info.js.
+ */
+.info-games {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+}
+
+.info-game-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--info-line);
+    border-radius: 8px;
+    background: var(--info-surface);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+}
+
+.info-game-card:hover {
+    border-color: var(--info-accent);
+}
+
+.info-game-card:focus-visible {
+    outline: 2px solid var(--info-accent);
+    outline-offset: 2px;
+}
+
+.info-game-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.info-game-name {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.info-game-desc {
+    font-size: 13px;
+    color: var(--info-muted);
+}
+
+.info-game-facts {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    flex: none;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--info-muted);
+}
+
+.info-game-soon {
+    font-weight: 600;
+    color: var(--info-accent-text);
+}
+
+/* ---------- Game pages: small boards ----------
+ * Drawn with plain cells, so they do not depend on the stylesheets of the
+ * games (css/tic-tac-toe.css and css/battleship.css are only loaded in a game).
+ */
+.info-board {
+    display: grid;
+    flex: none;
+    gap: 2px;
+}
+
+.info-board--ttt {
+    grid-template-columns: repeat(3, 44px);
+    grid-auto-rows: 44px;
+    gap: 5px;
+}
+
+.info-board--bs {
+    grid-template-columns: repeat(10, 18px);
+    grid-auto-rows: 18px;
+}
+
+.info-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 3px;
+    line-height: 1;
+}
+
+/* Tic-Tac-Toe */
+.info-cell--mark {
+    border: 1px solid var(--info-bar);
+    border-radius: 6px;
+    background: var(--info-surface);
+    font-size: 24px;
+    font-weight: 600;
+}
+
+.info-cell--win {
+    border-color: var(--info-accent);
+    background: var(--info-accent-tint);
+    color: var(--info-accent-text);
+}
+
+/* Battleship. Same colours and symbols as the legend in the game itself. */
+.info-cell--water {
+    background: var(--info-water);
+}
+
+.info-cell--ship {
+    background: var(--info-ship);
+}
+
+.info-cell--miss {
+    background:
+        radial-gradient(circle, var(--info-ship) 0 2px, transparent 2.6px)
+        var(--info-water);
+}
+
+.info-cell--hit {
+    background: var(--info-hit);
+}
+
+.info-cell--sunk {
+    background: var(--info-sunk);
+}
+
+.info-cell--hit::after,
+.info-cell--sunk::after {
+    content: "\00d7";
+    font-size: 13px;
+    line-height: 1;
+    color: #FFFFFF;
+}
+
+/* What the cells mean */
+.info-legend {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+}
+
+.info-legend li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.info-legend .info-cell {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+/* Battleship: the five ships, each drawn with its number of cells */
+.info-fleet {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.info-fleet li {
+    display: grid;
+    grid-template-columns: 88px 98px auto;
+    column-gap: 14px;
+    align-items: center;
+    justify-content: start;
+}
+
+.info-fleet-name {
+    font-weight: 600;
+}
+
+.info-fleet-cells {
+    display: flex;
+    gap: 2px;
+}
+
+.info-fleet-cells i {
+    width: 18px;
+    height: 18px;
+    border-radius: 3px;
+    background: var(--info-ship);
+}
+
+.info-fleet-len {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--info-muted);
+}
+
+/* ---------- Narrow main area ---------- */
+@media (max-width: 1100px) {
+    .info-hero {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+    }
+
+    .info-window {
+        max-width: 460px;
+    }
+
+    .info-steps {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .info-steps--3 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .info-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+}
+
+@media (max-width: 700px) {
+    .info {
+        padding: 20px 18px 28px;
+    }
+
+    .info-title {
+        font-size: 28px;
+    }
+
+    .info-steps {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .info-game-card {
+        transition: none;
+    }
+}

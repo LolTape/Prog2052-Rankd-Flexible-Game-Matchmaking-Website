@@ -18,10 +18,10 @@
 <body>
 <div id="page-top">
   <header>
-    <img src="../assets/Logoer/Logoer/rankd_icon.png" alt="Logo" class="logo">
+    <a href="index.html" class="home-link logo-link"><img src="../assets/Logoer/Logoer/rankd_icon.png" alt="Logo" class="logo"></a>
     <nav>
       <a href="../index.html" class="active">Games</a>
-      <a href="../statistics/index.html">Statistics</a>
+      <a href="../index.html#statistics">Statistics</a>
       <a href="#">Friends</a>
     </nav>
 
@@ -69,16 +69,11 @@
         <p class="game-hud-label">Time remaining</p>
         <span id="move-timer">--:--</span>
     </div>
-
-    <div class="status-option">
-        <a id="home-button" href="../index.html" hidden>Home</a>
-    </div>
 </div>
 
-
-
+  <!-- Shown by js/game/main.js when the match is over -->
   <div class="status-option">
-    <button id="rematch-button">Rematch</button>
+    <a id="home-button" href="../index.html" hidden>Home</a>
   </div>
 </section>
 

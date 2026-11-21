@@ -21,8 +21,7 @@ export function mount(ctx) {
         onGameMessage(payload) {},                       // opponent sent a game.message
         onTurnTimeout({ mine }) {},                      // the move timer ran out
         onGameOver() {},                                 // the server ended the match
-        onOpponentDisconnected() {},
-        onRematch() {}
+        onOpponentDisconnected() {}
     };
 }
 ```
@@ -53,7 +52,31 @@ ctx.send({
 
 Loaded automatically when we are redirected to the games page. It must have the same file name as the module.
 
-### 3. Database document in `games`
+### 3. Info page: `frontend/js/game/battleship.info.js`
+
+Export an `info` string with the HTML shown in the main content of the home page when the game is selected in the sidebar. This is optional, so without it the home page shows the name and description from the database.
+
+```js
+export const info = `
+<article class="info info-game">
+  <div class="info-inner">
+    <header class="info-hero">
+      <div class="info-hero-text">
+        <h1 class="info-title">Battleship</h1>
+        <p class="info-lead">Hide your fleet, then take turns firing.</p>
+      </div>
+    </header>
+  </div>
+</article>
+`;
+```
+
+- The file must have the same name as the module, with `.info.js` instead of `.js`. It is only downloaded when the game is selected.
+- It is a static HTML file and inserted with `innerHTML`. 
+- Wrap everything in `<article class="info">` and use the classes in `frontend/css/info.css` (`info-hero`, `info-meta`, `info-steps`, `info-rules`, `info-fleet`, `info-board`, ...). That stylesheet is scoped under `.info`, so it cannot affect the header, sidebar or footer, and it follows the dark mode toggle.
+- The move timer is saved in the database as (`turnSeconds`) and it can change. `<span data-fill="turnSeconds"></span>` is filled in with the number from the database, and an element with `data-if="turnSeconds"` is removed when the game has no move timer.
+
+### 4. Database document in `games`
 
 ```json
 {
@@ -71,7 +94,7 @@ Loaded automatically when we are redirected to the games page. It must have the 
 - `turnSeconds` is the time per move. You can leave it out for no timer.
 - `order` is the position in the game selector, lowest first. Here battleship will have position two since the only other games is tic tac toe with position one. If you give it the same position as another game, they will be sorted alphabetically. 
 
-### 4. Docker images and routing with `config/servers`
+### 5. Docker images and routing with `config/servers`
 
 Spin up docker images for a game server and matchmaker for the game and add them to `config/servers`
 
