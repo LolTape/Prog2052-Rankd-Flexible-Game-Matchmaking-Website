@@ -184,6 +184,33 @@ func TestRemoveClientNotifiesOpponentAndRemovesSession(t *testing.T) {
 	}
 }
 
+// TestRemovePendingClientRemovesSession checks an abandoned, not-yet-started match can be retried.
+func TestRemovePendingClientRemovesSession(t *testing.T) {
+	manager := NewManager(nil, nil)
+	alice := newTestClient("alice-client")
+	bob := newTestClient("bob-client")
+	session := &Session{
+		ID:        "match-1",
+		PlayerIDs: [2]string{"alice", "bob"},
+		Players:   [2]*Client{alice, bob},
+	}
+	alice.username, alice.session, alice.playerIndex = "alice", session, 0
+	bob.username, bob.session, bob.playerIndex = "bob", session, 1
+	manager.clients[alice], manager.clients[bob] = true, true
+	manager.players["alice"], manager.players["bob"] = alice, bob
+	manager.session[session.ID] = session
+
+	manager.removeClient(alice)
+
+	if manager.session[session.ID] != nil || bob.session != nil {
+		t.Error("abandoned pending match remained active")
+	}
+	message := readQueuedMessage(t, bob)
+	if message.Type != "session.opponent_disconnected" || message.SessionID != session.ID {
+		t.Errorf("opponent notification = %+v", message)
+	}
+}
+
 // TestWaitForSessionCleansUpCancelledWaiter avoids waiting for the production timeout.
 func TestWaitForSessionCleansUpCancelledWaiter(t *testing.T) {
 	manager := NewManager(nil, nil)
