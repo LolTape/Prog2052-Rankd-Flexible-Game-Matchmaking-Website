@@ -260,7 +260,19 @@ func (m *Manager) removeClient(c *Client) {
 	if session != nil {
 		session.Players[c.playerIndex] = nil
 
-		if session.Started && !session.Finished {
+		if !session.Started {
+			delete(m.session, session.ID)
+			opponent := session.Players[1-c.playerIndex]
+			if opponent != nil && m.clients[opponent] {
+				opponent.session = nil
+				m.send(opponent, Message{
+					Type:      "session.opponent_disconnected",
+					SessionID: session.ID,
+				})
+			}
+		} else if session.Finished {
+			delete(m.session, session.ID)
+		} else {
 			opponentIndex := 1 - c.playerIndex
 			opponent := session.Players[opponentIndex]
 			delete(m.session, session.ID)
