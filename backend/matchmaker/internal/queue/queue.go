@@ -291,3 +291,40 @@ func RemovePlayerFromQueue(playerID string) bool {
 
 	return false
 }
+
+func findMatch(players []model.QueueEntry, game string) []string {
+	if len(players) < 2 {
+		return nil
+	}
+
+	now := time.Now()
+
+	for i := 0; i < len(players)-1; i++ {
+		if players[i].Game != game {
+			continue
+		}
+
+		for j := i + 1; j < len(players); j++ {
+			if players[j].Game != game {
+				continue
+			}
+
+			differenceI := allowedDifference(players[i], now)
+			differenceJ := allowedDifference(players[j], now)
+
+			difference := differenceI
+			if differenceJ > difference {
+				difference = differenceJ
+			}
+
+			if matchmaking.CheckMatch(players[i], players[j], difference) {
+				return []string{
+					players[i].PlayerID,
+					players[j].PlayerID,
+				}
+			}
+		}
+	}
+
+	return nil
+}
