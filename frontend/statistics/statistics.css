@@ -93,13 +93,13 @@
     border-radius: 0.25rem;
 }
 
-.content.darkmode .stat-card,
-.content.darkmode .game-history {
+body.darkmode .stat-card,
+body.darkmode .game-history {
     background: #2e3b47;
     color: #ffffff;
 }
 
-.content.darkmode .history-item {
+body.darkmode .history-item {
     background: #1e2530;
     color: #ffffff;
 }

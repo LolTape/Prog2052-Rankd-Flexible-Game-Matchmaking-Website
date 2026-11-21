@@ -2,6 +2,24 @@
     display: inline-flex;
     align-items: center;
     gap: 12px;
+    padding: 0 clamp(1rem, 1.5vw, 1.5rem);
+}
+
+body.darkmode .setting-row {
+    color: #FFFFFF;
+}
+
+/* Explains where the setting is saved */
+.setting-note {
+    margin: 0;
+    padding: 0 clamp(1rem, 1.5vw, 1.5rem);
+    font-size: 13px;
+    line-height: 1.4;
+    color: #64748B;
+}
+
+body.darkmode .setting-note {
+    color: #A8B7C6;
 }
 
 /* Toggle button */

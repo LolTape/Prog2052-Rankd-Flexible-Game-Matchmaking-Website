@@ -21,9 +21,44 @@ links.forEach(link => {
     });
 })
 
-// Funksjon som håndterer trykk på profilknappen
+// Profilmenyen åpnes når brukeren trykker på profilbildet. Den lukkes igjen når
+// brukeren velger noe i den, trykker utenfor den eller trykker Escape.
+function setProfileMenu(open) {
+    profile.classList.toggle("active", open);
+    image.setAttribute("aria-expanded", open);
+}
+
+// Gjør at bildet også virker som en knapp med tastaturet (Tab, så Enter)
+image.tabIndex = 0;
+image.setAttribute("role", "button");
+image.setAttribute("aria-label", "Profile menu");
+setProfileMenu(false);
+
 image.addEventListener("click", () => {
-    profile.classList.toggle("active");
+    setProfileMenu(!profile.classList.contains("active"));
+});
+
+image.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        setProfileMenu(!profile.classList.contains("active"));
+    }
+});
+
+profile.querySelector(".profile-menu").addEventListener("click", () => {
+    setProfileMenu(false);
+});
+
+document.addEventListener("click", (event) => {
+    if (!profile.contains(event.target)) {
+        setProfileMenu(false);
+    }
+});
+
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+        setProfileMenu(false);
+    }
 });
 
 setupNavigation();

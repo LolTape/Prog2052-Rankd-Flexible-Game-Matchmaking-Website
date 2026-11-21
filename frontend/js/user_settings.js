@@ -10,17 +10,18 @@ export function renderUserSettings(sidebar) {
                     <span class="slider"></span>
                 </label>
             </div>
+            <p class="setting-note">Your choice is saved in this browser, so it is remembered next time. Turning it off removes it again.</p>
         </div>
     `;
 
     //pointer to the toggle state
     const toggle = document.querySelector("#darkmode-toggle"); 
 
-    //adds or removes darkmode class to content class
+    //shows the current state, so the switch is on when dark mode already is
+    toggle.checked = window.theme.isDark();
+
+    //turns dark mode on or off on every page and remembers the choice
     toggle.addEventListener("change", () => {
-        document.querySelector(".content").classList.toggle("darkmode", toggle.checked);
-        document.querySelector("#page-top").classList.toggle("darkmode", toggle.checked);
-        document.querySelector(".sidebar").classList.toggle("darkmode", toggle.checked);
-        document.querySelector(".footer").classList.toggle("darkmode", toggle.checked);
+        window.theme.setDark(toggle.checked);
     });
 }

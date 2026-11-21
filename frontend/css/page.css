@@ -2,7 +2,7 @@
     flex:1;
 }
 
-.content.darkmode {
+body.darkmode .content {
     color: #FFFFFF;
     flex: 1;
     background-color: #1E2530
