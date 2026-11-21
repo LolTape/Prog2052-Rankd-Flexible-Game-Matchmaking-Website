@@ -18,4 +18,15 @@ const (
 	REMOVE_FROM_QUEUE_PATH = "/queue/remove"
 )
 
-const SpillserverURL = "SpillserverURL"
+// CouchDB
+const (
+	ConfigDB   = "config"
+	ServersDoc = "servers"
+)
+
+// Game server
+const (
+	MATCH_PATH        = "/match"
+	GameServerTimeout = 3 * time.Second // then the next game server is tried
+	ServerListTimeout = 3 * time.Second
+)

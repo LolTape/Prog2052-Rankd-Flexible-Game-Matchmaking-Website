@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
+	"spillserver/internal/consts"
 	"spillserver/internal/elo"
 	"strings"
 	"time"
@@ -59,10 +61,9 @@ func (m *Manager) CreateMatch(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	spillserverIP := os.Getenv("SPILLSERVER_IP")
-
-	if spillserverIP == "" {
-		http.Error(w, "SPILLSERVER_IP is not configured or configured wrongly",
+	server := matchServerAddress(req.Server)
+	if server == "" {
+		http.Error(w, "The request has no server address and SPILLSERVER_IP is not configured",
 			http.StatusInternalServerError)
 		return
 	}
@@ -72,7 +73,7 @@ func (m *Manager) CreateMatch(w http.ResponseWriter, r *http.Request) {
 		Game:    req.Game,
 		Players: req.Players,
 		Status:  "active",
-		Server:  spillserverIP,
+		Server:  server,
 	}
 	if _, err := m.Matches.Put(r.Context(), req.ID, doc); err != nil {
 		log.Printf("Failed to save match %s: %v", req.ID, err)
@@ -100,6 +101,28 @@ func (m *Manager) CreateMatch(w http.ResponseWriter, r *http.Request) {
 	}); err != nil {
 		log.Printf("Failed to encode match response for %s: %v", session.ID, err)
 	}
+}
+
+// matchServerAddress returns the address saved in the match document: the one
+// from the matchmaker, or else SPILLSERVER_IP with the port added if missing.
+func matchServerAddress(requested string) string {
+	if requested = strings.TrimSpace(requested); requested != "" {
+		return requested
+	}
+
+	address := strings.TrimSpace(os.Getenv(consts.AddressFromEnv))
+	if address == "" {
+		return ""
+	}
+	if _, _, err := net.SplitHostPort(address); err == nil {
+		return address
+	}
+
+	port := strings.TrimSpace(os.Getenv(consts.PortFromEnv))
+	if port == "" {
+		port = consts.DefaultPort
+	}
+	return net.JoinHostPort(address, port)
 }
 
 // finishMatch marks the matchlogg document as finished. CouchDB needs the

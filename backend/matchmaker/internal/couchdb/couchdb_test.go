@@ -1,9 +1,11 @@
 package couchdb
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 
 	kivik "github.com/go-kivik/kivik/v4"
@@ -105,5 +107,58 @@ func TestGetGameIDsServerError(t *testing.T) {
 
 	if err == nil {
 		t.Fatal("expected an error when CouchDB returns HTTP 500")
+	}
+}
+
+func TestGetServers(t *testing.T) {
+	var requestedPath string
+
+	db := createTestDB(t, func(w http.ResponseWriter, r *http.Request) {
+		requestedPath = r.URL.Path
+
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("ETag", `"8-abc"`)
+		fmt.Fprint(w, `{
+			"_id": "servers",
+			"_rev": "8-abc",
+			"routers": ["192.168.0.115:8080"],
+			"matchmaker": ["192.168.0.191:8080", "192.168.0.191:9090"],
+			"matchmakertype": ["ticTacToe", "battleship"],
+			"spillserver": ["192.168.0.10:8080", "192.168.0.10:9090"],
+			"spillservertype": ["ticTacToe", "battleship"],
+			"logikk": ["192.168.0.13:8080"]
+		}`)
+	})
+
+	cfg, err := GetServers(context.Background(), db)
+	if err != nil {
+		t.Fatalf("GetServers() returned an error: %v", err)
+	}
+
+	// createTestDB opens the database "games"
+	if requestedPath != "/games/servers" {
+		t.Errorf("expected the document servers to be read, got path %q", requestedPath)
+	}
+
+	wantServers := []string{"192.168.0.10:8080", "192.168.0.10:9090"}
+	if !reflect.DeepEqual(cfg.Spillserver, wantServers) {
+		t.Errorf("Spillserver = %v, want %v", cfg.Spillserver, wantServers)
+	}
+
+	wantTypes := []string{"ticTacToe", "battleship"}
+	if !reflect.DeepEqual(cfg.SpillserverType, wantTypes) {
+		t.Errorf("SpillserverType = %v, want %v", cfg.SpillserverType, wantTypes)
+	}
+}
+
+func TestGetServersError(t *testing.T) {
+	db := createTestDB(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusNotFound)
+		fmt.Fprint(w, `{"error": "not_found", "reason": "missing"}`)
+	})
+
+	if _, err := GetServers(context.Background(), db); err == nil {
+		t.Fatal("expected an error when config/servers does not exist")
 	}
 }

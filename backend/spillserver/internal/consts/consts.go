@@ -5,7 +5,9 @@ import "time"
 var StartTime = time.Now()
 
 const (
-	PortFromEnv = "PORT"
+	PortFromEnv    = "PORT"
+	DefaultPort    = "8080"
+	AddressFromEnv = "SPILLSERVER_IP" // used when the matchmaker sends no address
 )
 
 // URL Paths as constants

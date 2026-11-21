@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"os"
 
+	"matchmaker/internal/consts"
+	"matchmaker/internal/servers"
+
 	kivik "github.com/go-kivik/kivik/v4"
 	_ "github.com/go-kivik/kivik/v4/couchdb" // The CouchDB driver
 	"github.com/joho/godotenv"
@@ -28,6 +31,17 @@ func Connect() (*kivik.Client, error) {
 	}
 
 	return client, nil
+}
+
+// GetServers reads config/servers, the same document the router uses.
+func GetServers(ctx context.Context, db *kivik.DB) (servers.Config, error) {
+	var cfg servers.Config
+
+	if err := db.Get(ctx, consts.ServersDoc).ScanDoc(&cfg); err != nil {
+		return servers.Config{}, fmt.Errorf("read %s/%s: %w", consts.ConfigDB, consts.ServersDoc, err)
+	}
+
+	return cfg, nil
 }
 
 func GetGameIDs(db *kivik.DB) ([]string, error) {
