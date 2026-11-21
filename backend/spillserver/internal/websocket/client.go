@@ -65,15 +65,6 @@ func (c *Client) writeMessages() {
 }
 
 func (c *Client) handleMatchResult(payload json.RawMessage) {
-	// Prevents race condition to the database and makes it so only the winner can report
-	c.manager.mu.Lock()
-	if c.session == nil || c.session.Finished {
-		c.manager.mu.Unlock()
-		return
-	}
-	c.session.Finished = true
-	c.manager.mu.Unlock()
-
 	var result elo.MatchResult
 
 	if err := json.Unmarshal(payload, &result); err != nil {
@@ -89,6 +80,17 @@ func (c *Client) handleMatchResult(payload json.RawMessage) {
 		log.Println("unknown game type:", result.Type)
 		return
 	}
+
+	// Claim the result only after validation so a malformed message cannot
+	// leave the session permanently marked finished.
+	c.manager.mu.Lock()
+	if c.session == nil || c.session.Finished {
+		c.manager.mu.Unlock()
+		return
+	}
+	c.session.Finished = true
+	session := c.session
+	c.manager.mu.Unlock()
 
 	updater := &elo.EloUpdater{
 		Users: c.manager.Users,
@@ -106,13 +108,12 @@ func (c *Client) handleMatchResult(payload json.RawMessage) {
 	result.Player2OldElo = change.Player2Old
 
 	// Mark the match finished in matchlogg
-	if err := c.manager.finishMatch(context.Background(), c.session.ID, result); err != nil {
+	if err := c.manager.finishMatch(context.Background(), session.ID, result); err != nil {
 		log.Println("could not mark match finished:", err)
 	}
 
 	// Remove the match and both players from the server
-	c.manager.closeSession(c.session, result.Winner)
-
+	c.manager.closeSession(session, result.Winner)
 }
 
 // Kobler av clienten og sletter det fra manageren
