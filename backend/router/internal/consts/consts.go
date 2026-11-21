@@ -30,7 +30,7 @@ const (
 )
 
 // Static asset prefixes the login page needs before the user is logged in, in case of more we can add them here
-var PublicStaticPaths = []string{"/login/"}
+var PublicStaticPaths = []string{"/login/", "/js/theme.js"}
 
 // CouchDB names
 const (

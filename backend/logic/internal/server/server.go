@@ -6,7 +6,6 @@ import (
 	"logic/internal/auth"
 	"logic/internal/consts"
 	"logic/internal/couchdb"
-	"logic/internal/frontpage"
 	"logic/internal/games"
 	"logic/internal/stats"
 	"net/http"
@@ -39,21 +38,15 @@ func MainFunction(port string) {
 	authHandler := &auth.Handler{
 		Db:       users,
 		Sessions: sessions,
-	}
-
-	frontPageHandler := frontpage.Handler{
-		Db:       users,
-		Sessions: sessions,
-		Auth:     *authHandler,
+		Matches:  statistikk,
 	}
 
 	statsHandler := &stats.Handler{
 		Db:         users,
 		Sessions:   sessions,
-		Auth:      *authHandler,
+		Auth:       *authHandler,
 		Matchlogg:  matchlogg,
 		Statistikk: statistikk,
-		
 	}
 
 	gamesHandler := &games.Handler{
@@ -68,12 +61,13 @@ func MainFunction(port string) {
 
 	router := http.NewServeMux()
 
-	router.HandleFunc(consts.DEFAULT_PATH, frontPageHandler.FrontPageHandler)
 	router.HandleFunc(consts.FRONTEND_LOGIN_PATH, authHandler.LoginHandler)
 	router.HandleFunc(consts.LOGIN_PATH, authHandler.LoginHandler)
 	router.HandleFunc(consts.LOGOUT_PATH, authHandler.LogoutHandler)
 	router.HandleFunc(consts.ME_PATH, authHandler.MeHandler)
 	router.HandleFunc(consts.REGISTER_PATH, authHandler.RegisterHandler)
+	router.HandleFunc(consts.PASSWORD_PATH, authHandler.ChangePasswordHandler)
+	router.HandleFunc(consts.ACCOUNT_PATH, authHandler.DeleteAccountHandler)
 	router.HandleFunc(consts.STATS_PATH, statsHandler.UserStats)
 	router.HandleFunc(consts.GAMES_PATH, gamesHandler.GamesHandler)
 

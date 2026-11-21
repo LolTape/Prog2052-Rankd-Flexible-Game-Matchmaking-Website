@@ -12,6 +12,9 @@ const closeTermsButton = document.getElementById("close-terms");
 const acceptTermsButton = document.getElementById("accept-terms");
 const declineTermsButton = document.getElementById("decline-terms");
 
+const themeSwitch = document.getElementById("theme-switch");
+const darkmodeToggle = document.getElementById("darkmode-toggle");
+
 // Login har ikke tilgang til conster, så vi må definere dem her
 const HTTP_BAD_REQUEST = 400;
 
@@ -42,6 +45,13 @@ function showRegister () {
 loginButton.addEventListener("click", showLogin);
 registerButton.addEventListener("click", showRegister);
 
+if (window.theme) {
+    darkmodeToggle.checked = window.theme.isDark();
+    darkmodeToggle.addEventListener("change", () => {
+        window.theme.setDark(darkmodeToggle.checked);
+    });
+    themeSwitch.classList.remove("hidden");
+}
 
 // Viser vilkårene
 openTermsButton.addEventListener("click", () => {

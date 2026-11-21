@@ -1,6 +1,8 @@
 import { connect, onMessage, sendMessage } from "./websocket.js";
 import { gamePageUrl, getGame } from "./game/registry.js";
 import { HTTP_UNAUTHORIZED } from "./http_status.js";
+import { getSetting } from "./settings.js";
+import { MATCH_SOUND_MS, askNotificationPermission, markMatchFound, playMatchFound, prepareSound } from "./alerts.js";
 
 let isSearching = false;
 let searchTimer = null;
@@ -11,6 +13,8 @@ let searchGameName = "";
 let queueSocket = null;
 let unsubscribeReady = null;
 let joining = false;
+// True from a match is found until the game page has opened
+let matchFound = false;
 let leaving = Promise.resolve();
 
 function formatQueueTime(seconds) {
@@ -97,8 +101,8 @@ export async function searchForMatch(game) {
         return;
     }
 
-    // Actively joining a queue? Then do nothing
-    if (joining) {
+    // Actively joining a queue, or on the way into a game? Then do nothing
+    if (joining || matchFound) {
         return;
     }
 
@@ -109,9 +113,14 @@ export async function searchForMatch(game) {
 
     joining = true;
 
+    // Done here because the browser only allows sound, and only asks about notifications after a click.
+    prepareSound();
+    if (getSetting("matchNotification")) {
+        askNotificationPermission();
+    }
+
     try {
-        // Checked before joining the queue, so nobody is matched into a game
-        // that has no page to play it on.
+        // Checked before joining the queue, so nobody is matched into a game that has no page to play it on.
         let definition;
         try {
             definition = await getGame(game);
@@ -136,7 +145,18 @@ export async function searchForMatch(game) {
             }
 
             leaveQueue();
-            window.location.assign(gamePageUrl(game, message.sessionId));
+            matchFound = true;
+
+            // Tells the game page that the queue opened it, so it can alert a user who is in another tab
+            markMatchFound(message.sessionId);
+
+            const url = gamePageUrl(game, message.sessionId);
+            if (playMatchFound()) {
+                // Lets the sound finish before the page changes
+                setTimeout(() => window.location.assign(url), MATCH_SOUND_MS);
+            } else {
+                window.location.assign(url);
+            }
         });
         unsubscribeReady = unsubscribe;
 

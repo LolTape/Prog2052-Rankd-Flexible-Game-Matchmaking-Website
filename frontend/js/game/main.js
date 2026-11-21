@@ -5,6 +5,8 @@
 import { connect, sendMessage, onMessage } from "../websocket.js";
 import { getGame } from "./registry.js";
 import { HTTP_UNAUTHORIZED } from "../http_status.js";
+import { getSetting } from "../settings.js";
+import { announceMatchFound, playYourTurn, prepareSound } from "../alerts.js";
 
 const params = new URLSearchParams(window.location.search);
 const sessionId = params.get("sessionId");
@@ -26,6 +28,8 @@ let turnDeadline = null;
 let turnIsMine = false;
 let turnInterval = null;
 let onTurnTimeout = null;
+// True from both players are connected until the match is over
+let matchRunning = false;
 
 function showTime(seconds) {
     const minutes = String(Math.floor(seconds / 60)).padStart(2, "0");
@@ -57,6 +61,12 @@ function tickTimer() {
 // normal turn. Games without turnSeconds have no timer. This was used in battleship to give extra time to place the ships
 function startTurn(mine, seconds = turnSeconds) {
     stopTimer();
+
+    // A sound tells the user that it is their turn (the "turnSound" setting)
+    if (mine) {
+        playYourTurn();
+    }
+
     if (!turnSeconds || !(seconds > 0)) {
         return;
     }
@@ -69,8 +79,68 @@ function startTurn(mine, seconds = turnSeconds) {
 }
 
 function showHomeButton() {
+    matchRunning = false;
     homeButton.hidden = false;
 }
+
+// ---------- Leaving a match that is still running ----------
+// With the "confirmLeave" setting on, the links in the header ask before they
+// take the user away from a running match.
+let leaveLink = null;
+
+const leaveDialog = document.createElement("dialog");
+leaveDialog.classList.add("leave-dialog");
+leaveDialog.innerHTML = `
+    <h2>Leave the match?</h2>
+    <p>The match is still running. If you leave, it ends for both players.</p>
+    <div class="leave-dialog-buttons">
+        <button type="button" class="leave-dialog-stay">Stay</button>
+        <button type="button" class="leave-dialog-leave">Leave match</button>
+    </div>
+`;
+document.body.append(leaveDialog);
+
+function asksBeforeLeaving() {
+    return matchRunning && getSetting("confirmLeave");
+}
+
+// Capture, so this runs before the links' own click handlers (logout)
+document.querySelector("#page-top").addEventListener("click", (event) => {
+    const link = event.target.closest("a");
+    if (!link || !asksBeforeLeaving()) {
+        return;
+    }
+
+    // Links to "#" stay on the page. Logout is one of them, but it does leave.
+    if (link.getAttribute("href") === "#" && link.id !== "logout-link") {
+        return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    leaveLink = link;
+    leaveDialog.showModal();
+}, true);
+
+leaveDialog.querySelector(".leave-dialog-stay").addEventListener("click", () => {
+    leaveDialog.close();
+});
+
+leaveDialog.querySelector(".leave-dialog-leave").addEventListener("click", () => {
+    leaveDialog.close();
+
+    // The click goes through this time, because the match no longer counts as running
+    matchRunning = false;
+    leaveLink?.click();
+});
+
+// Closing or reloading the tab gets the browser's own question
+window.addEventListener("beforeunload", (event) => {
+    if (asksBeforeLeaving()) {
+        event.preventDefault();
+        event.returnValue = "";
+    }
+});
 
 const ctx = {
     root,
@@ -147,6 +217,8 @@ function listenToSession(game) {
                 return;
             }
 
+            matchRunning = true;
+
             game.onReady?.({
                 playerIndex: message.playerIndex,
                 username: message.playerUsername,
@@ -215,6 +287,11 @@ async function start() {
         showHomeButton();
         return;
     }
+
+    // Gets the sound ready where the browser allows it before the first click,
+    // and tells a user who is in another tab that the match is found
+    prepareSound();
+    announceMatchFound(sessionId, document.title);
 
     // Listen before connecting so no early message is missed.
     listenToSession(game);
