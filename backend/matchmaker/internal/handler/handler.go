@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"matchmaker/internal/consts"
 	"matchmaker/internal/queue"
@@ -28,13 +29,7 @@ func HandleRequests(
 		}
 
 	case http.MethodPost:
-		switch r.URL.Path {
-		case consts.JOIN_QUEUE_PATH:
-			queueHandler.JoinQueue(w, r)
-
-		default:
-			http.NotFound(w, r)
-		}
+		http.NotFound(w, r)
 
 	case http.MethodDelete:
 		switch r.URL.Path {
@@ -62,5 +57,34 @@ func HandleRequests(
 			"Method not allowed",
 			http.StatusMethodNotAllowed,
 		)
+	}
+}
+
+type GameChecker interface {
+	Has(ctx context.Context, game string) bool
+}
+
+// GameQueue handles /queue/<game>. A game goes to serveGame, everything
+// else (/queue/get, /queue/remove, unknown games) goes to other.
+func GameQueue(
+	games GameChecker,
+	serveGame func(w http.ResponseWriter, r *http.Request, game string),
+	other http.HandlerFunc,
+) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		game := r.PathValue("game")
+
+		switch r.URL.Path {
+		case consts.GET_QUEUE_PATH, consts.REMOVE_FROM_QUEUE_PATH:
+			other(w, r)
+			return
+		}
+
+		if !games.Has(r.Context(), game) {
+			other(w, r)
+			return
+		}
+
+		serveGame(w, r, game)
 	}
 }

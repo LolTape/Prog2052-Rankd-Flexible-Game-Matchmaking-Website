@@ -1,11 +1,16 @@
 package elo
 
 import (
+	"context"
+
 	kivik "github.com/go-kivik/kivik/v4"
 )
 
+// Rating for a game the player has not played. Same in logic and matchmaker.
+const StartingElo = 500
+
 type MatchResult struct {
-	Type          string `json:"type"`
+	Type          string `json:"type"`   // game id
 	Winner        string `json:"winner"` // "player1", "player2" eller "draw"
 	Player1       string `json:"player1"`
 	Player2       string `json:"player2"`
@@ -17,18 +22,13 @@ type MatchResult struct {
 
 type EloUpdater struct {
 	Users *kivik.DB
+
+	db userDB // replaces Users in tests
 }
 
-type authUser struct {
-	Username string  `json:"username"`
-	Password string  `json:"password"`
-	UserElos EloList `json:"userelos"`
-	Rev      string  `json:"_rev"`
-}
-
-type EloList struct {
-	TicTacToe  GameElo `json:"ticTacToe"`
-	Battleship GameElo `json:"battleship"`
+type userDB interface {
+	Get(ctx context.Context, docID string, options ...kivik.Option) *kivik.Document
+	Put(ctx context.Context, docID string, doc interface{}, options ...kivik.Option) (string, error)
 }
 
 type GameElo struct {

@@ -162,3 +162,64 @@ func TestGetServersError(t *testing.T) {
 		t.Fatal("expected an error when config/servers does not exist")
 	}
 }
+
+func TestGetGameIDsSkipsDesignDocuments(t *testing.T) {
+	db := createTestDB(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{
+			"total_rows": 3,
+			"offset": 0,
+			"rows": [
+				{"id": "_design/views", "key": "_design/views", "value": {"rev": "1-a"}},
+				{"id": "battleship", "key": "battleship", "value": {"rev": "1-b"}},
+				{"id": "ticTacToe", "key": "ticTacToe", "value": {"rev": "1-c"}}
+			]
+		}`)
+	})
+
+	got, err := GetGameIDs(db)
+	if err != nil {
+		t.Fatalf("GetGameIDs() returned unexpected error: %v", err)
+	}
+
+	want := []string{"battleship", "ticTacToe"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("GetGameIDs() = %v, want %v", got, want)
+	}
+}
+
+func TestGameExists(t *testing.T) {
+	db := createTestDB(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+
+		switch r.URL.Path {
+		case "/games/chess":
+			w.Header().Set("ETag", `"1-abc"`)
+			fmt.Fprint(w, `{"_id": "chess", "_rev": "1-abc", "name": "Chess", "module": "chess"}`)
+
+		case "/games/broken":
+			w.WriteHeader(http.StatusInternalServerError)
+			fmt.Fprint(w, `{"error": "internal_server_error", "reason": "broken"}`)
+
+		default:
+			w.WriteHeader(http.StatusNotFound)
+			fmt.Fprint(w, `{"error": "not_found", "reason": "missing"}`)
+		}
+	})
+
+	exists, err := GameExists(context.Background(), db, "chess")
+	if err != nil || !exists {
+		t.Errorf("GameExists(chess) = %v, %v, want true and no error", exists, err)
+	}
+
+	exists, err = GameExists(context.Background(), db, "checkers")
+	if err != nil || exists {
+		t.Errorf("GameExists(checkers) = %v, %v, want false and no error", exists, err)
+	}
+
+	// A database error is not the same as "the game does not exist"
+	exists, err = GameExists(context.Background(), db, "broken")
+	if err == nil || exists {
+		t.Errorf("GameExists(broken) = %v, %v, want false and an error", exists, err)
+	}
+}

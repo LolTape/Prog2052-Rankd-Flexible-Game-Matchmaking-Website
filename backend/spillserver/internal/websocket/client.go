@@ -65,19 +65,18 @@ func (c *Client) writeMessages() {
 }
 
 func (c *Client) handleMatchResult(payload json.RawMessage) {
-	var result elo.MatchResult
+	// Only the winner is taken from the browser
+	var reported struct {
+		Winner string `json:"winner"`
+	}
 
-	if err := json.Unmarshal(payload, &result); err != nil {
+	if err := json.Unmarshal(payload, &reported); err != nil {
 		log.Println("invalid match result:", err)
 		return
 	}
 
-	log.Println(result)
-
-	gameType := elo.GameType(result.Type)
-
-	if gameType != elo.GameTicTacToe && gameType != elo.GameBattleship {
-		log.Println("unknown game type:", result.Type)
+	if !elo.ValidWinner(reported.Winner) {
+		log.Println("invalid winner in match result:", reported.Winner)
 		return
 	}
 
@@ -91,6 +90,16 @@ func (c *Client) handleMatchResult(payload json.RawMessage) {
 	c.session.Finished = true
 	session := c.session
 	c.manager.mu.Unlock()
+
+	// The game and the players come from the match, not from the browser
+	result := elo.MatchResult{
+		Type:    session.Game,
+		Winner:  reported.Winner,
+		Player1: session.PlayerIDs[0],
+		Player2: session.PlayerIDs[1],
+	}
+
+	log.Println(result)
 
 	updater := &elo.EloUpdater{
 		Users: c.manager.Users,

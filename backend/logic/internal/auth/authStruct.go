@@ -7,15 +7,10 @@ type GameElo struct {
 	GamesPlayed int `json:"gamesPlayed"`
 }
 
-type EloList struct {
-	TicTacToe  GameElo `json:"ticTacToe"`
-	Battleship GameElo `json:"battleship"`
-}
-
 type User struct {
-	Username string   `json:"username"`
-	Password string   `json:"password"`
-	UserElos  EloList `json:"userelos"`
+	Username string             `json:"username"`
+	Password string             `json:"password"`
+	UserElos map[string]GameElo `json:"userelos"` // game id -> rating
 	// Friends []string
 	// CurrentRank map[string]int
 	// HighestRank map[string]int

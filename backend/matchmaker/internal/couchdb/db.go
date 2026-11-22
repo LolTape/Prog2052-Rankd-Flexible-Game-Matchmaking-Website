@@ -3,7 +3,9 @@ package couchdb
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"os"
+	"strings"
 
 	"matchmaker/internal/consts"
 	"matchmaker/internal/servers"
@@ -44,6 +46,20 @@ func GetServers(ctx context.Context, db *kivik.DB) (servers.Config, error) {
 	return cfg, nil
 }
 
+func GameExists(ctx context.Context, db *kivik.DB, id string) (bool, error) {
+	var game struct{}
+
+	err := db.Get(ctx, id).ScanDoc(&game)
+	if err == nil {
+		return true, nil
+	}
+	if kivik.HTTPStatus(err) == http.StatusNotFound {
+		return false, nil
+	}
+
+	return false, fmt.Errorf("look up game %q: %w", id, err)
+}
+
 func GetGameIDs(db *kivik.DB) ([]string, error) {
 	rows := db.AllDocs(context.Background())
 	defer rows.Close()
@@ -54,6 +70,11 @@ func GetGameIDs(db *kivik.DB) ([]string, error) {
 		id, err := rows.ID()
 		if err != nil {
 			return nil, err
+		}
+
+		// Design documents are not games
+		if strings.HasPrefix(id, "_design/") {
+			continue
 		}
 
 		games = append(games, id)

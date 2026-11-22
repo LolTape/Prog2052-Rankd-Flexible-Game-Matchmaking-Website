@@ -127,7 +127,7 @@ func matchServerAddress(requested string) string {
 
 // finishMatch marks the matchlogg document as finished. CouchDB needs the
 // current _rev, so read first, then write; retry once if someone else
-// updated the document in between.
+// updated the document in between. Read as a map so no fields are lost.
 func (m *Manager) finishMatch(
 	ctx context.Context,
 	matchID string,
@@ -135,18 +135,18 @@ func (m *Manager) finishMatch(
 ) error {
 	var lastErr error
 	for attempt := 0; attempt < 2; attempt++ {
-		var doc MatchDocument
+		var doc map[string]interface{}
 		if err := m.Matches.Get(ctx, matchID).ScanDoc(&doc); err != nil {
 			return fmt.Errorf("read match %s: %w", matchID, err)
 		}
 
-		doc.Status = "finished"
-		doc.Winner = result.Winner
+		doc["status"] = "finished"
+		doc["winner"] = result.Winner
 
-		doc.Player1OldElo = result.Player1OldElo
-		doc.Player1NewElo = result.Player1NewElo
-		doc.Player2OldElo = result.Player2OldElo
-		doc.Player2NewElo = result.Player2NewElo
+		doc["player1OldElo"] = result.Player1OldElo
+		doc["player1NewElo"] = result.Player1NewElo
+		doc["player2OldElo"] = result.Player2OldElo
+		doc["player2NewElo"] = result.Player2NewElo
 
 		if _, err := m.Matches.Put(ctx, matchID, doc); err == nil {
 			return nil

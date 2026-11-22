@@ -241,6 +241,53 @@ func TestFinishMatchPersistsWinnerAndStatus(t *testing.T) {
 	}
 }
 
+// TestFinishMatchKeepsFieldsItDoesNotKnow checks that finishing a match removes nothing else.
+func TestFinishMatchKeepsFieldsItDoesNotKnow(t *testing.T) {
+	matches := newMemoryDatabase(t, "matches")
+	_, err := matches.Put(context.Background(), "match-1", map[string]any{
+		"game":      "tictactoe",
+		"players":   []string{"alice", "bob"},
+		"status":    "active",
+		"server":    "192.168.0.10:9090",
+		"startedAt": "2026-01-01T12:00:00Z",
+		"moves":     []int{4, 0, 8},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	manager := NewManager(nil, matches)
+	result := elo.MatchResult{
+		Winner:        "player2",
+		Player1OldElo: 1000, Player1NewElo: 975,
+		Player2OldElo: 1000, Player2NewElo: 1025,
+	}
+	if err := manager.finishMatch(context.Background(), "match-1", result); err != nil {
+		t.Fatalf("finishMatch() returned an error: %v", err)
+	}
+
+	var document map[string]any
+	if err := matches.Get(context.Background(), "match-1").ScanDoc(&document); err != nil {
+		t.Fatalf("could not read updated match: %v", err)
+	}
+
+	if document["status"] != "finished" || document["winner"] != "player2" {
+		t.Errorf("status/winner = %v/%v, want finished/player2", document["status"], document["winner"])
+	}
+	if document["player1NewElo"] != float64(975) || document["player2NewElo"] != float64(1025) {
+		t.Errorf("new ratings = %v/%v, want 975/1025", document["player1NewElo"], document["player2NewElo"])
+	}
+	if document["server"] != "192.168.0.10:9090" || document["game"] != "tictactoe" {
+		t.Errorf("server/game = %v/%v were not kept", document["server"], document["game"])
+	}
+	if document["startedAt"] != "2026-01-01T12:00:00Z" {
+		t.Errorf("startedAt was not kept: %v", document["startedAt"])
+	}
+	if moves, _ := document["moves"].([]any); len(moves) != 3 {
+		t.Errorf("moves were not kept: %v", document["moves"])
+	}
+}
+
 type testStatusError int
 
 func (e testStatusError) Error() string {

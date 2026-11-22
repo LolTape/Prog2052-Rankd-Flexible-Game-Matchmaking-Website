@@ -5,6 +5,7 @@ import (
 	"log"
 	"matchmaker/internal/consts"
 	"matchmaker/internal/couchdb"
+	"matchmaker/internal/games"
 	"matchmaker/internal/handler"
 	"matchmaker/internal/manager"
 	"matchmaker/internal/queue"
@@ -46,23 +47,33 @@ func MainFunction(port string) {
 		handler.HandleRequests(w, r, queueHandler)
 	})
 
-	// Fetch games dynamically from CouchDB
-	games, err := couchdb.GetGameIDs(gamesDB)
+	// Games added later are looked up when a player queues for them
+	gameIDs, err := couchdb.GetGameIDs(gamesDB)
 	if err != nil {
 		log.Fatal("Failed to retrieve games: ", err)
 	}
 
-	// Register a WebSocket endpoint for every game
-	for _, game := range games {
+	registry := games.NewRegistry(func(ctx context.Context, game string) (bool, error) {
+		ctx, cancel := context.WithTimeout(ctx, consts.ServerListTimeout)
+		defer cancel()
+		return couchdb.GameExists(ctx, gamesDB, game)
+	})
+	registry.Add(gameIDs...)
 
-		path := "/queue/" + game
-
-		router.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
-			wsManager.ServeWS(w, r, game, queueHandler)
-		})
-
-		log.Printf("Registered game: %s at %s", game, path)
+	for _, game := range registry.Known() {
+		log.Printf("Registered game: %s at /queue/%s", game, game)
 	}
+
+	// WebSocket endpoint for every game
+	router.HandleFunc(consts.GAME_QUEUE_PATH, handler.GameQueue(
+		registry,
+		func(w http.ResponseWriter, r *http.Request, game string) {
+			wsManager.ServeWS(w, r, game, queueHandler)
+		},
+		func(w http.ResponseWriter, r *http.Request) {
+			handler.HandleRequests(w, r, queueHandler)
+		},
+	))
 
 	go queueHandler.StartMatchmakingWorker()
 

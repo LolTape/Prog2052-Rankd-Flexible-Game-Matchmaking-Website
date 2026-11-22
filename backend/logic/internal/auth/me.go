@@ -42,15 +42,17 @@ func (h* Handler) MeHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// TODO: Kan muligens sende ELO etterhvert også, som kan vises på frontpage
+	// Spill brukeren ikke har rating i vises med startingElo
+	games, err := h.gameIDs(r.Context())
+	if err != nil {
+		log.Println("Unable to read the games: ", err)
+	}
+
 	profile := Profile{
 		Username: user.Username,
-		Elo: map[string]GameElo{
-			"ticTacToe":  user.UserElos.TicTacToe,
-			"battleship": user.UserElos.Battleship,
-		},
-}
-	
+		Elo:      withMissingGames(user.UserElos, games),
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 
 	err = json.NewEncoder(w).Encode(profile)

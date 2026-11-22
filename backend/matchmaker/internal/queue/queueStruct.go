@@ -6,10 +6,6 @@ type Queue struct {
 	Players []string
 }
 
-type JoinQueueRequest struct {
-	PlayerID string `json:"player_id"`
-}
-
 type Handler struct {
 	DB       *kivik.DB
 	Notifier MatchNotifier
