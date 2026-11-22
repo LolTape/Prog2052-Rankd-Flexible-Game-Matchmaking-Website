@@ -178,22 +178,29 @@ func (h *Handler) ArchiveMatch(ctx context.Context) error {
 	defer rows.Close()
 
 	for rows.Next() {
-		var match Match
+		// A map and not a Match, so the whole document is moved
+		var match map[string]interface{}
 		if err := rows.ScanDoc(&match); err != nil {
 			return fmt.Errorf("scan finished match: %w", err)
 		}
 
-		if match.Status != "finished" {
+		if status, _ := match["status"].(string); status != "finished" {
 			continue
 		}
 
-		if err := h.SaveToStatistikk(ctx, match); err != nil {
-			return fmt.Errorf("save match %s to statistikk: %w", match.ID, err)
+		id, _ := match["_id"].(string)
+		rev, _ := match["_rev"].(string)
+		if id == "" {
+			return fmt.Errorf("finished match without an _id")
 		}
-		if err := h.DeleteFromMatchlog(ctx, match); err != nil {
-			return fmt.Errorf("delete match %s from matchlogg: %w", match.ID, err)
+
+		if err := h.SaveToStatistikk(ctx, id, match); err != nil {
+			return fmt.Errorf("save match %s to statistikk: %w", id, err)
 		}
-		log.Println("Archived match: ", match.ID)
+		if err := h.DeleteFromMatchlog(ctx, id, rev); err != nil {
+			return fmt.Errorf("delete match %s from matchlogg: %w", id, err)
+		}
+		log.Println("Archived match: ", id)
 	}
 	if err := rows.Err(); err != nil {
 		return fmt.Errorf("iterate through Matchlogg: %w", err)
@@ -202,33 +209,39 @@ func (h *Handler) ArchiveMatch(ctx context.Context) error {
 }
 
 // Helper function that saves a finished match to statistikk db
-func (h *Handler) SaveToStatistikk(ctx context.Context, match Match) error {
+func (h *Handler) SaveToStatistikk(ctx context.Context, id string, match map[string]interface{}) error {
 	var archived Match
-	err := h.Statistikk.Get(ctx, match.ID).ScanDoc(&archived)
+	err := h.Statistikk.Get(ctx, id).ScanDoc(&archived)
 	if err == nil {
 		return nil
 	}
 	if kivik.HTTPStatus(err) != http.StatusNotFound {
-		return fmt.Errorf("check archived match %s: %w", match.ID, err)
+		return fmt.Errorf("check archived match %s: %w", id, err)
 	}
 
 	// A CouchDB revision is scoped to its database.
-	match.Rev = ""
-	if _, err := h.Statistikk.Put(ctx, match.ID, match); err != nil {
+	copied := make(map[string]interface{}, len(match))
+	for field, value := range match {
+		if field != "_rev" {
+			copied[field] = value
+		}
+	}
+
+	if _, err := h.Statistikk.Put(ctx, id, copied); err != nil {
 		// Another archive attempt may have created the target after the lookup.
 		var archived Match
-		if getErr := h.Statistikk.Get(ctx, match.ID).ScanDoc(&archived); getErr == nil {
+		if getErr := h.Statistikk.Get(ctx, id).ScanDoc(&archived); getErr == nil {
 			return nil
 		}
-		return fmt.Errorf("put archived match %s: %w", match.ID, err)
+		return fmt.Errorf("put archived match %s: %w", id, err)
 	}
 
 	return nil
 }
 
 // Helper function that deletes a finished match from matchlogg
-func (h *Handler) DeleteFromMatchlog(ctx context.Context, match Match) error {
-	_, err := h.Matchlogg.Delete(ctx, match.ID, match.Rev)
+func (h *Handler) DeleteFromMatchlog(ctx context.Context, id string, rev string) error {
+	_, err := h.Matchlogg.Delete(ctx, id, rev)
 	if err != nil {
 		log.Println("Unable to delete match from Matchlogg", err)
 		return err

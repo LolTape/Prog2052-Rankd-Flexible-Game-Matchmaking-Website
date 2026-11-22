@@ -149,3 +149,100 @@ func TestArchiveMatchUsesCouchDBSelector(t *testing.T) {
 		t.Fatalf("ArchiveMatch returned an error: %v", err)
 	}
 }
+
+// newMatchDB creates an isolated in-memory database for match documents.
+func newMatchDB(t *testing.T, name string) *kivik.DB {
+	t.Helper()
+
+	client, err := kivik.New("memory", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := client.CreateDB(context.Background(), name); err != nil {
+		t.Fatal(err)
+	}
+	return client.DB(name)
+}
+
+// TestSaveToStatistikkCopiesTheWholeDocument checks that archiving a match keeps every field.
+func TestSaveToStatistikkCopiesTheWholeDocument(t *testing.T) {
+	handler := &Handler{Statistikk: newMatchDB(t, "statistikk")}
+
+	match := map[string]interface{}{
+		"_id":           "match-1",
+		"_rev":          "7-revision-from-matchlogg",
+		"game":          "ticTacToe",
+		"players":       []interface{}{"alice", "bob"},
+		"status":        "finished",
+		"winner":        "player1",
+		"server":        "192.168.0.10:8080",
+		"player1OldElo": float64(1000),
+		"player1NewElo": float64(1025),
+		"player2OldElo": float64(1000),
+		"player2NewElo": float64(975),
+		"startedAt":     "2026-01-01T12:00:00Z",
+	}
+
+	if err := handler.SaveToStatistikk(context.Background(), "match-1", match); err != nil {
+		t.Fatalf("SaveToStatistikk returned an error: %v", err)
+	}
+
+	var archived map[string]interface{}
+	if err := handler.Statistikk.Get(context.Background(), "match-1").ScanDoc(&archived); err != nil {
+		t.Fatalf("could not read the archived match: %v", err)
+	}
+
+	for field, want := range match {
+		if field == "_rev" {
+			continue
+		}
+		got, ok := archived[field]
+		if !ok {
+			t.Errorf("%s was lost when the match was archived", field)
+			continue
+		}
+		gotJSON, _ := json.Marshal(got)
+		wantJSON, _ := json.Marshal(want)
+		if string(gotJSON) != string(wantJSON) {
+			t.Errorf("%s = %s, want %s", field, gotJSON, wantJSON)
+		}
+	}
+	if archived["_rev"] == "7-revision-from-matchlogg" {
+		t.Error("the archived match kept the revision it had in matchlogg")
+	}
+	if match["_rev"] != "7-revision-from-matchlogg" {
+		t.Error("SaveToStatistikk changed the match it was given")
+	}
+
+	// Still readable as a Match
+	var typed Match
+	if err := handler.Statistikk.Get(context.Background(), "match-1").ScanDoc(&typed); err != nil {
+		t.Fatalf("could not read the archived match as a Match: %v", err)
+	}
+	if typed.Winner != "player1" || typed.Player1NewElo != 1025 || len(typed.Players) != 2 {
+		t.Errorf("archived match = %+v", typed)
+	}
+}
+
+// TestSaveToStatistikkLeavesAnArchivedMatchAlone checks that archiving twice does not overwrite the copy.
+func TestSaveToStatistikkLeavesAnArchivedMatchAlone(t *testing.T) {
+	handler := &Handler{Statistikk: newMatchDB(t, "statistikk")}
+
+	first := map[string]interface{}{"_id": "match-1", "status": "finished", "winner": "player1"}
+	if err := handler.SaveToStatistikk(context.Background(), "match-1", first); err != nil {
+		t.Fatalf("SaveToStatistikk returned an error: %v", err)
+	}
+
+	second := map[string]interface{}{"_id": "match-1", "status": "finished", "winner": "player2"}
+	if err := handler.SaveToStatistikk(context.Background(), "match-1", second); err != nil {
+		t.Fatalf("archiving the same match again returned an error: %v", err)
+	}
+
+	var archived Match
+	if err := handler.Statistikk.Get(context.Background(), "match-1").ScanDoc(&archived); err != nil {
+		t.Fatal(err)
+	}
+	if archived.Winner != "player1" {
+		t.Errorf("the archived match was overwritten: winner = %q, want player1", archived.Winner)
+	}
+}

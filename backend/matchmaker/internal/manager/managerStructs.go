@@ -29,11 +29,6 @@ type GameServers interface {
 	MarkOK(addr string)
 }
 
-type Room struct {
-	ID      string
-	Clients map[*Client]bool
-}
-
 type Client struct {
 	id             string // Unique connection ID
 	playerID       string // Actual player ID from your queue/authentication
@@ -55,34 +50,10 @@ type Message struct {
 	Payload     json.RawMessage `json:"payload,omitempty"`
 }
 
-type MatchResult struct {
-	Type    string `json:"type"`
-	Winner  string `json:"winner"` // "player1", "player2" eller "draw"
-	Player1 string `json:"player1"`
-	Player2 string `json:"player2"`
-}
-
 type Session struct {
 	ID      string
 	Game    string
 	Players [2]*Client
-}
-
-type authUser struct {
-	Username string  `json:"username"`
-	Password string  `json:"password"`
-	UserElos EloList `json:"userelos"`
-	Rev      string  `json:"_rev"`
-}
-
-type EloList struct {
-	TicTacToe  GameElo `json:"ticTacToe"`
-	Battleship GameElo `json:"battleship"`
-}
-
-type GameElo struct {
-	Elo         int `json:"elo"`
-	GamesPlayed int `json:"gamesPlayed"`
 }
 
 type CreateMatchRequest struct {

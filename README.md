@@ -136,12 +136,21 @@ Here wwe change four fields. We insert the ip address into the matchmaker and ga
 Who reads the list:
 
 - The router uses `matchmaker` and `matchmakertype` to find the matchmaker for a game.
-- The matchmaker uses `spillserver` and `spillservertype` to find a game server when it creates a match. It no longer has a `SpillserverURL` environment variable.
+- The matchmaker uses `spillserver` and `spillservertype` to find a game server when it creates a match.
   - Write the address with the port, as above. An address without a port gets `8080`.
   - The list is read again every 30 seconds, so a new game server is used without restarting the matchmaker.
   - With several game servers for the same game they take turns.
-  - A game server that does not answer within 3 seconds, or answers with a server error, is left out for 2 minutes and the next one is tried. It is only left out inside the matchmaker, the document is not changed.
+  - A game server that does not answer within 3 seconds, or answers with a server error, is left out from the matchmakers list for 2 minutes and the next one is tried.
 - The matchmaker sends the address it used to the game server, which saves it in the match document. The router reads it there to send the players to the right game server. If a request has no address, the game server uses its own `SPILLSERVER_IP` and adds the port it listens on (`PORT`) when the variable holds only the IP.
+
+### 6. Nothing to change in the backend code
+
+The servers do not have a list of games in their code. They use the id of the game document from step 4 above:
+
+- **Ratings** are stored in the user document under `userelos.<game id>`. A new user gets a rating of 500 for every game that is in `games` when they register. A user who registered before the game was added has no rating for it, and that counts as 500 everywhere: in the queue, on the home page and in the first match. The rating is written to the user document when their first match in the game is finished.
+- **The matchmaker** opens a queue for the games that are in `games` when it starts. A game it has not heard of is looked up in `games` the first time a player tries to queue for it, so a new game does not need a restart. If it does not exist then the server replies with a 404 error.
+- **The game server** takes the game and the two players of a match from the matchmaker. From the browser it only takes who won.
+- The starting rating 500 is a constant in three places, since the servers share no code: `startingElo` in `backend/logic/internal/auth/ratings.go`, `StartingElo` in `backend/matchmaker/internal/consts/consts.go` and `StartingElo` in `backend/spillserver/internal/elo/eloStruct.go`.
 
 ## Dark mode
 

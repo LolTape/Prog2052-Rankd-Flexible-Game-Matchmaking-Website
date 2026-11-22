@@ -171,10 +171,16 @@ func TestRemoveClientNotifiesOpponentAndRemovesSession(t *testing.T) {
 
 	manager.removeClient(alice)
 
-	if manager.clients[alice] || manager.players["alice"] != nil {
+	// Read under the lock: the other player is cleaned up on another goroutine.
+	manager.mu.Lock()
+	aliceRegistered := manager.clients[alice] || manager.players["alice"] != nil
+	matchActive := manager.session[session.ID] != nil || bob.session != nil
+	manager.mu.Unlock()
+
+	if aliceRegistered {
 		t.Error("disconnected client remained registered")
 	}
-	if manager.session[session.ID] != nil || bob.session != nil {
+	if matchActive {
 		t.Error("disconnected match remained active")
 	}
 	message := readQueuedMessage(t, bob)
@@ -213,7 +219,12 @@ func TestRemovePendingClientRemovesSession(t *testing.T) {
 
 	manager.removeClient(alice)
 
-	if manager.session[session.ID] != nil || bob.session != nil {
+	// Read under the lock: the other player is cleaned up on another goroutine.
+	manager.mu.Lock()
+	matchActive := manager.session[session.ID] != nil || bob.session != nil
+	manager.mu.Unlock()
+
+	if matchActive {
 		t.Error("abandoned pending match remained active")
 	}
 	message := readQueuedMessage(t, bob)

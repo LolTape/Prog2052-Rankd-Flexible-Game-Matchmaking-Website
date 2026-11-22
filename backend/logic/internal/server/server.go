@@ -35,10 +35,13 @@ func MainFunction(port string) {
 	matchlogg := client.DB("matchlogg")
 	statistikk := client.DB("statistikk")
 
+	gamesDB := client.DB(consts.GamesDB)
+
 	authHandler := &auth.Handler{
 		Db:       users,
 		Sessions: sessions,
 		Matches:  statistikk,
+		Games:    gamesDB,
 	}
 
 	statsHandler := &stats.Handler{
@@ -50,7 +53,7 @@ func MainFunction(port string) {
 	}
 
 	gamesHandler := &games.Handler{
-		Db: client.DB(consts.GamesDB),
+		Db: gamesDB,
 	}
 
 	// Deletes expired sessionTokens

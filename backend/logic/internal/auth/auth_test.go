@@ -9,10 +9,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/go-kivik/kivik/v4"
+	_ "github.com/go-kivik/kivik/v4/couchdb"
 	"github.com/go-kivik/kivik/v4/driver"
 	"github.com/go-kivik/kivik/v4/mockdb"
 	_ "github.com/go-kivik/kivik/v4/x/memorydb"
@@ -34,10 +36,72 @@ func newMemoryHandler(t *testing.T) *Handler {
 		}
 	}
 
+	games, _ := newGamesDatabase(t, testGames...)
+
 	return &Handler{
 		Db:       client.DB("users"),
 		Sessions: client.DB("sessions"),
+		Games:    games,
 	}
+}
+
+var testGames = []string{"ticTacToe", "battleship"}
+
+// fakeGames is a stand-in CouchDB that only lists the games.
+type fakeGames struct {
+	mu  sync.Mutex
+	ids []string
+}
+
+func (f *fakeGames) add(id string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.ids = append(f.ids, id)
+}
+
+func (f *fakeGames) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	w.Header().Set("Content-Type", "application/json")
+
+	if r.URL.Path != "/games/_all_docs" {
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"error":"not_found","reason":"missing"}`))
+		return
+	}
+
+	type row struct {
+		ID    string            `json:"id"`
+		Key   string            `json:"key"`
+		Value map[string]string `json:"value"`
+	}
+	rows := []row{{ID: "_design/views", Key: "_design/views", Value: map[string]string{"rev": "1-a"}}}
+	for _, id := range f.ids {
+		rows = append(rows, row{ID: id, Key: id, Value: map[string]string{"rev": "1-a"}})
+	}
+
+	_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		"total_rows": len(rows),
+		"offset":     0,
+		"rows":       rows,
+	})
+}
+
+// newGamesDatabase starts a fake CouchDB with the given games.
+func newGamesDatabase(t *testing.T, ids ...string) (*kivik.DB, *fakeGames) {
+	t.Helper()
+
+	fake := &fakeGames{ids: append([]string(nil), ids...)}
+	server := httptest.NewServer(fake)
+	t.Cleanup(server.Close)
+
+	client, err := kivik.New("couch", server.URL)
+	if err != nil {
+		t.Fatalf("failed to create CouchDB client: %v", err)
+	}
+
+	return client.DB("games"), fake
 }
 
 // putSession stores a session fixture using the same document ID as its cookie.
@@ -76,10 +140,16 @@ func TestRegisterHandlerCreatesHashedUserWithStartingElos(t *testing.T) {
 	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte("secret123")); err != nil {
 		t.Errorf("stored password hash does not match submitted password: %v", err)
 	}
-	for name, elo := range map[string]GameElo{
-		"ticTacToe":  user.UserElos.TicTacToe,
-		"battleship": user.UserElos.Battleship,
-	} {
+	// One rating for every game in the games database, and nothing else
+	if len(user.UserElos) != len(testGames) {
+		t.Errorf("user has ratings for %d games, want %d: %+v", len(user.UserElos), len(testGames), user.UserElos)
+	}
+	for _, name := range testGames {
+		elo, ok := user.UserElos[name]
+		if !ok {
+			t.Errorf("%s is in the games database but the user got no rating for it", name)
+			continue
+		}
 		if elo.Elo != startingElo || elo.GamesPlayed != 0 {
 			t.Errorf("%s starting stats = %+v, want Elo %d and 0 games", name, elo, startingElo)
 		}

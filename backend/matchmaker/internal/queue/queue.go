@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"matchmaker/internal/consts"
 	"matchmaker/internal/matchmaking"
 	"matchmaker/internal/model"
 	"net/http"
@@ -16,51 +17,6 @@ var (
 	playerQueue []model.QueueEntry
 	queueMutex  sync.Mutex
 )
-
-func (h *Handler) JoinQueue(w http.ResponseWriter, r *http.Request) {
-	var req JoinQueueRequest
-
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "Invalid JSON", http.StatusBadRequest)
-		return
-	}
-
-	if req.PlayerID == "" {
-		http.Error(w, "player_id is required", http.StatusBadRequest)
-		return
-	}
-
-	var player struct {
-		UserELOs struct {
-			TicTacToe struct {
-				ELO int `json:"elo"`
-			} `json:"ticTacToe"`
-		} `json:"userelos"`
-	}
-
-	row := h.DB.Get(r.Context(), req.PlayerID)
-	if err := row.ScanDoc(&player); err != nil {
-		log.Printf("Failed to find player %q: %v", req.PlayerID, err)
-		http.Error(w, "Failed to find player", http.StatusNotFound)
-		return
-	}
-
-	elo := player.UserELOs.TicTacToe.ELO
-
-	added := addPlayerToQueue(req.PlayerID, elo, "ticTacToe")
-	if !added {
-		http.Error(w, "Player is already queued", http.StatusConflict)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusAccepted)
-
-	_ = json.NewEncoder(w).Encode(map[string]string{
-		"status":    "queued",
-		"player_id": req.PlayerID,
-	})
-}
 
 func addPlayerToQueue(playerID string, elo int, game string) bool {
 	queueMutex.Lock()
@@ -249,7 +205,7 @@ func (h *Handler) JoinQueuePlayer(
 
 	var player struct {
 		UserELOs map[string]struct {
-			ELO int `json:"elo"`
+			ELO *int `json:"elo"`
 		} `json:"userelos"`
 	}
 
@@ -258,12 +214,7 @@ func (h *Handler) JoinQueuePlayer(
 		return err
 	}
 
-	gameStats, exists := player.UserELOs[game]
-	if !exists {
-		return errors.New("player has no ELO for this game")
-	}
-
-	elo := gameStats.ELO
+	elo := RatingOrStart(player.UserELOs[game].ELO)
 
 	if !addPlayerToQueue(playerID, elo, game) {
 		return errors.New("player is already queued")
@@ -271,6 +222,14 @@ func (h *Handler) JoinQueuePlayer(
 
 	log.Printf("Player %q joined queue with ELO %d", playerID, elo)
 	return nil
+}
+
+// A player without a rating for the game queues with StartingElo.
+func RatingOrStart(stored *int) int {
+	if stored == nil {
+		return consts.StartingElo
+	}
+	return *stored
 }
 
 func RemovePlayerFromQueue(playerID string) bool {

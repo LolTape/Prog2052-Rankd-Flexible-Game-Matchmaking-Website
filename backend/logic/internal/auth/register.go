@@ -17,9 +17,9 @@ type Handler struct {
 	// The archived matches. Only used when an account is deleted, to take the
 	// username out of the match history. May be nil.
 	Matches *kivik.DB
+	// The games, to know which ratings a user should have. May be nil.
+	Games *kivik.DB
 }
-
-const startingElo = 500
 
 // Funksjonen for å registrere brukere.
 func (h *Handler) RegisterHandler(w http.ResponseWriter, r *http.Request) {
@@ -62,17 +62,13 @@ func (h *Handler) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	user.Password = string(hashedPassword)
-	// Legg til flere spill her som de kommer!!
-	user.UserElos = EloList{
-		TicTacToe: GameElo{
-			Elo:         startingElo,
-			GamesPlayed: 0,
-		},
-		Battleship: GameElo{
-			Elo:         startingElo,
-			GamesPlayed: 0,
-		},
+
+	// Startrating i alle spillene som ligger i games-databasen
+	games, err := h.gameIDs(r.Context())
+	if err != nil {
+		log.Println("Unable to read the games, registering without ratings: ", err)
 	}
+	user.UserElos = startingRatings(games)
 
 	// Vi setter id som username, med tanke på at alle usernames skal være unik.
 	rev, err := h.Db.Put(context.TODO(), user.Username, user)
