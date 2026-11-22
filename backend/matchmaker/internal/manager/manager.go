@@ -389,7 +389,7 @@ func (m *Manager) postMatch(addr string, match CreateMatchRequest) matchOutcome 
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+	if resp.StatusCode >= http.StatusOK && resp.StatusCode < http.StatusMultipleChoices {
 		log.Printf(
 			"Spillserver %s confirmed session %s (status=%s)",
 			addr,
