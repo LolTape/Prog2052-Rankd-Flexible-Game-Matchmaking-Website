@@ -17,12 +17,13 @@ import (
 
 // TestCreateMatchPersistsDocumentAndCreatesSession verifies the API response and both forms of match state.
 func TestCreateMatchPersistsDocumentAndCreatesSession(t *testing.T) {
-	t.Setenv("SPILLSERVER_IP", "127.0.0.1")
+	// The address in the request is saved, not the one in the environment
+	t.Setenv("SPILLSERVER_IP", "10.9.9.9")
 	matches := newMemoryDatabase(t, "matches")
 	manager := NewManager(nil, matches)
 
 	request := httptest.NewRequest(http.MethodPost, "/match", strings.NewReader(
-		`{"id":" match-1 ","game":" tictactoe ","players":[" alice ","bob"]}`,
+		`{"id":" match-1 ","game":" tictactoe ","players":[" alice ","bob"],"server":" 127.0.0.1:9090 "}`,
 	))
 	response := httptest.NewRecorder()
 	manager.CreateMatch(response, request)
@@ -47,7 +48,7 @@ func TestCreateMatchPersistsDocumentAndCreatesSession(t *testing.T) {
 		t.Fatalf("could not read persisted match: %v", err)
 	}
 	if document.ID != "match-1" || document.Game != "tictactoe" ||
-		document.Status != "active" || document.Server != "127.0.0.1" ||
+		document.Status != "active" || document.Server != "127.0.0.1:9090" ||
 		len(document.Players) != 2 || document.Players[0] != "alice" || document.Players[1] != "bob" {
 		t.Errorf("persisted match = %+v, has unexpected fields", document)
 	}
@@ -55,6 +56,59 @@ func TestCreateMatchPersistsDocumentAndCreatesSession(t *testing.T) {
 	session := manager.session["match-1"]
 	if session == nil || session.PlayerIDs != [2]string{"alice", "bob"} || session.Game != "tictactoe" {
 		t.Errorf("in-memory session = %+v, want match-1 with players alice and bob", session)
+	}
+}
+
+// TestCreateMatchFallsBackToOwnAddressWithPort covers a request without an address.
+func TestCreateMatchFallsBackToOwnAddressWithPort(t *testing.T) {
+	t.Setenv("SPILLSERVER_IP", "127.0.0.1")
+	t.Setenv("PORT", "9090")
+	matches := newMemoryDatabase(t, "matches")
+	manager := NewManager(nil, matches)
+
+	response := httptest.NewRecorder()
+	manager.CreateMatch(response, httptest.NewRequest(http.MethodPost, "/match", strings.NewReader(
+		`{"id":"match-1","game":"tictactoe","players":["alice","bob"]}`,
+	)))
+	if response.Code != http.StatusCreated {
+		t.Fatalf("status = %d, want %d: %s", response.Code, http.StatusCreated, response.Body)
+	}
+
+	var document MatchDocument
+	if err := matches.Get(context.Background(), "match-1").ScanDoc(&document); err != nil {
+		t.Fatalf("could not read persisted match: %v", err)
+	}
+	if document.Server != "127.0.0.1:9090" {
+		t.Errorf("saved server = %q, want 127.0.0.1:9090", document.Server)
+	}
+}
+
+// TestMatchServerAddress checks which address ends up in the match document.
+func TestMatchServerAddress(t *testing.T) {
+	tests := []struct {
+		name      string
+		requested string
+		envIP     string
+		envPort   string
+		want      string
+	}{
+		{name: "address from the matchmaker is used as it is", requested: "192.168.0.10:9090", envIP: "10.9.9.9", envPort: "8080", want: "192.168.0.10:9090"},
+		{name: "spaces around the address are removed", requested: " 192.168.0.10:9090 ", want: "192.168.0.10:9090"},
+		{name: "fallback adds the port the server listens on", envIP: "192.168.0.10", envPort: "9090", want: "192.168.0.10:9090"},
+		{name: "fallback adds the default port when PORT is not set", envIP: "192.168.0.10", want: "192.168.0.10:8080"},
+		{name: "fallback keeps a port that is already there", envIP: "192.168.0.10:7070", envPort: "9090", want: "192.168.0.10:7070"},
+		{name: "fallback works with a host name", envIP: "spillserver", envPort: "9090", want: "spillserver:9090"},
+		{name: "nothing to go on gives an empty address", want: ""},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Setenv("SPILLSERVER_IP", test.envIP)
+			t.Setenv("PORT", test.envPort)
+			if got := matchServerAddress(test.requested); got != test.want {
+				t.Errorf("matchServerAddress(%q) = %q, want %q", test.requested, got, test.want)
+			}
+		})
 	}
 }
 

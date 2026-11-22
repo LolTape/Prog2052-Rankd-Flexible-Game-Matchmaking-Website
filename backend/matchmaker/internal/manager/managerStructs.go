@@ -1,7 +1,9 @@
 package manager
 
 import (
+	"context"
 	"encoding/json"
+	"net/http"
 	"sync"
 
 	kivik "github.com/go-kivik/kivik/v4"
@@ -15,6 +17,16 @@ type Manager struct {
 	session map[string]*Session
 	waiting map[string]*Client // TODO: Remove and replace with actual matchmaking system, only for test purposes
 	Users   *kivik.DB
+
+	Servers    GameServers
+	httpClient *http.Client
+}
+
+// GameServers picks the game servers for a game, see servers.Picker.
+type GameServers interface {
+	Candidates(ctx context.Context, game string) ([]string, error)
+	MarkFailed(addr string)
+	MarkOK(addr string)
 }
 
 type Room struct {
@@ -77,4 +89,6 @@ type CreateMatchRequest struct {
 	ID      string   `json:"id"`
 	Game    string   `json:"game"`
 	Players []string `json:"players"`
+	// Address from config/servers, saved in the match document for the router
+	Server string `json:"server"`
 }

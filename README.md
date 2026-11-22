@@ -133,6 +133,16 @@ Then insert this into the server list:
 
 Here wwe change four fields. We insert the ip address into the matchmaker and game server fields, and then we tell the router/matchmaker what the server is in the type fields, this has to be at the same index as the ip. We use a games id to tell the type. 
 
+Who reads the list:
+
+- The router uses `matchmaker` and `matchmakertype` to find the matchmaker for a game.
+- The matchmaker uses `spillserver` and `spillservertype` to find a game server when it creates a match. It no longer has a `SpillserverURL` environment variable.
+  - Write the address with the port, as above. An address without a port gets `8080`.
+  - The list is read again every 30 seconds, so a new game server is used without restarting the matchmaker.
+  - With several game servers for the same game they take turns.
+  - A game server that does not answer within 3 seconds, or answers with a server error, is left out for 2 minutes and the next one is tried. It is only left out inside the matchmaker, the document is not changed.
+- The matchmaker sends the address it used to the game server, which saves it in the match document. The router reads it there to send the players to the right game server. If a request has no address, the game server uses its own `SPILLSERVER_IP` and adds the port it listens on (`PORT`) when the variable holds only the IP.
+
 ## Dark mode
 
 `frontend/js/theme.js` is loaded first in `<body>` on every page. If the user has turned dark mode on in Settings, it puts the class `darkmode` on `<body>` before the page is drawn.

@@ -2,6 +2,8 @@ package queue
 
 import (
 	"math"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -266,3 +268,38 @@ func TestAddPlayerToQueueStoresPlayerDetails(t *testing.T) {
 // Keep this compile-time reference if QueueEntry is used elsewhere
 // in this test file.
 var _ model.QueueEntry
+
+// DELETE /queue/remove used to take queueMutex twice and hang.
+func TestRemoveFromQueueHandlerDoesNotLockTheQueue(t *testing.T) {
+	resetTestQueue()
+	t.Cleanup(resetTestQueue)
+
+	if !addPlayerToQueue("player1", 500, "ticTacToe") {
+		t.Fatal("could not queue player1")
+	}
+
+	h := &Handler{}
+	recorder := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodDelete, "/queue/remove?player_id=player1", nil)
+
+	done := make(chan struct{})
+	go func() {
+		h.RemoveFromQueue(recorder, req, "player1")
+		close(done)
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("RemoveFromQueue did not return: it is waiting for a lock it already holds")
+	}
+
+	if len(h.GetQueue()) != 0 {
+		t.Errorf("player1 should be removed from the queue, queue is %v", h.GetQueue())
+	}
+
+	// The queue is still usable afterwards
+	if !addPlayerToQueue("player2", 500, "ticTacToe") {
+		t.Error("the queue should accept a new player after a removal")
+	}
+}

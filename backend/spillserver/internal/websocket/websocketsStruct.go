@@ -62,6 +62,7 @@ type CreateMatchRequest struct {
 	ID      string   `json:"id"`
 	Game    string   `json:"game"` // Game name
 	Players []string `json:"players"`
+	Server  string   `json:"server"` // Address from config/servers, with port
 }
 
 type MatchDocument struct {

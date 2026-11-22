@@ -192,9 +192,7 @@ func (h *Handler) matchAndNotify(game string) {
 }
 
 func (h *Handler) RemoveFromQueue(w http.ResponseWriter, r *http.Request, playerID string) {
-	queueMutex.Lock()
-	defer queueMutex.Unlock()
-
+	// RemovePlayerFromQueue takes queueMutex itself
 	removed := RemovePlayerFromQueue(playerID)
 	if removed {
 		_ = json.NewEncoder(w).Encode(map[string]string{

@@ -1,11 +1,14 @@
 package server
 
 import (
+	"context"
 	"log"
+	"matchmaker/internal/consts"
 	"matchmaker/internal/couchdb"
 	"matchmaker/internal/handler"
 	"matchmaker/internal/manager"
 	"matchmaker/internal/queue"
+	"matchmaker/internal/servers"
 	"net/http"
 )
 
@@ -24,7 +27,13 @@ func MainFunction(port string) {
 	// Database containing game documents.
 	gamesDB := client.DB("games")
 
+	// Database containing config/servers
+	configDB := client.DB(consts.ConfigDB)
+
 	wsManager := manager.NewManager(users)
+	wsManager.Servers = servers.NewPicker(func(ctx context.Context) (servers.Config, error) {
+		return couchdb.GetServers(ctx, configDB)
+	})
 
 	queueHandler := &queue.Handler{
 		DB:       users,

@@ -1,12 +1,15 @@
 package manager
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
-	"os"
+	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"matchmaker/internal/consts"
 
@@ -21,6 +24,36 @@ import (
 
 func newTestManager() *Manager {
 	return NewManager(nil)
+}
+
+// fixedServers stands in for the game servers from config/servers.
+type fixedServers struct {
+	addrs  []string
+	err    error
+	failed []string
+	ok     []string
+}
+
+func (f *fixedServers) Candidates(context.Context, string) ([]string, error) {
+	return f.addrs, f.err
+}
+
+func (f *fixedServers) MarkFailed(addr string) { f.failed = append(f.failed, addr) }
+func (f *fixedServers) MarkOK(addr string)     { f.ok = append(f.ok, addr) }
+
+// addrOf returns host:port of a test server, the way config/servers has it.
+func addrOf(server *httptest.Server) string {
+	return strings.TrimPrefix(server.URL, "http://")
+}
+
+func twoQueuedPlayers(m *Manager) (*Client, *Client) {
+	a := &Client{playerID: "a", egress: make(chan []byte, 2)}
+	b := &Client{playerID: "b", egress: make(chan []byte, 2)}
+
+	m.addClient(a)
+	m.addClient(b)
+
+	return a, b
 }
 
 func newTestClient(m *Manager, playerID string) *Client {
@@ -553,28 +586,36 @@ func TestCreateMatchedSessionPlayerAlreadyInSession(t *testing.T) {
 	assert.False(t, m.CreateMatchedSession("a", "b", "chess"))
 }
 
-func TestCreateMatchedSessionMissingServerURL(t *testing.T) {
+func TestCreateMatchedSessionServerListNotSetUp(t *testing.T) {
 	m := newTestManager()
+	a, b := twoQueuedPlayers(m)
 
-	a := &Client{
-		playerID: "a",
-		egress:   make(chan []byte, 2),
-	}
+	// m.Servers is left empty
+	assert.False(t, m.CreateMatchedSession("a", "b", "chess"))
 
-	b := &Client{
-		playerID: "b",
-		egress:   make(chan []byte, 2),
-	}
+	assert.Nil(t, a.session)
+	assert.Nil(t, b.session)
+	assert.Empty(t, m.session)
+}
 
-	m.addClient(a)
-	m.addClient(b)
+func TestCreateMatchedSessionNoGameServerForTheGame(t *testing.T) {
+	m := newTestManager()
+	a, b := twoQueuedPlayers(m)
 
-	oldURL := os.Getenv("SPILLSERVER_URL")
-	t.Cleanup(func() {
-		os.Setenv("SPILLSERVER_URL", oldURL)
-	})
+	m.Servers = &fixedServers{}
 
-	os.Unsetenv("SPILLSERVER_URL")
+	assert.False(t, m.CreateMatchedSession("a", "b", "chess"))
+
+	assert.Nil(t, a.session)
+	assert.Nil(t, b.session)
+	assert.Empty(t, m.session)
+}
+
+func TestCreateMatchedSessionServerListCannotBeRead(t *testing.T) {
+	m := newTestManager()
+	a, b := twoQueuedPlayers(m)
+
+	m.Servers = &fixedServers{err: errors.New("database is down")}
 
 	assert.False(t, m.CreateMatchedSession("a", "b", "chess"))
 
@@ -599,8 +640,10 @@ func TestCreateMatchedSessionSuccess(t *testing.T) {
 	m.addClient(a)
 	m.addClient(b)
 
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	var server *httptest.Server
+	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, http.MethodPost, r.Method)
+		assert.Equal(t, consts.MATCH_PATH, r.URL.Path)
 		assert.Equal(t, "application/json", r.Header.Get("Content-Type"))
 
 		var payload CreateMatchRequest
@@ -608,20 +651,19 @@ func TestCreateMatchedSessionSuccess(t *testing.T) {
 
 		assert.Equal(t, "chess", payload.Game)
 		assert.Equal(t, []string{"a", "b"}, payload.Players)
+		assert.Equal(t, addrOf(server), payload.Server)
 
 		w.WriteHeader(http.StatusOK)
 	}))
 
 	defer server.Close()
 
-	oldURL := os.Getenv(consts.SpillserverURL)
-	t.Cleanup(func() {
-		os.Setenv(consts.SpillserverURL, oldURL)
-	})
-
-	os.Setenv(consts.SpillserverURL, server.URL)
+	gameServers := &fixedServers{addrs: []string{addrOf(server)}}
+	m.Servers = gameServers
 
 	assert.True(t, m.CreateMatchedSession("a", "b", "chess"))
+	assert.Equal(t, []string{addrOf(server)}, gameServers.ok)
+	assert.Empty(t, gameServers.failed)
 
 	require.NotNil(t, a.session)
 	require.NotNil(t, b.session)
@@ -655,18 +697,132 @@ func TestCreateMatchedSessionServerError(t *testing.T) {
 	}))
 	defer server.Close()
 
-	oldURL := os.Getenv(consts.SpillserverURL)
-	t.Cleanup(func() {
-		os.Setenv(consts.SpillserverURL, oldURL)
-	})
-
-	os.Setenv(consts.SpillserverURL, server.URL)
+	gameServers := &fixedServers{addrs: []string{addrOf(server)}}
+	m.Servers = gameServers
 
 	assert.False(t, m.CreateMatchedSession("a", "b", "chess"))
 
 	assert.Nil(t, a.session)
 	assert.Nil(t, b.session)
 	assert.Empty(t, m.session)
+
+	// An error from the game server itself counts as "did not answer"
+	assert.Equal(t, []string{addrOf(server)}, gameServers.failed)
+}
+
+func TestCreateMatchedSessionTriesTheNextServer(t *testing.T) {
+	cases := map[string]func() *httptest.Server{
+		"first server is not running": func() *httptest.Server {
+			server := httptest.NewServer(http.NotFoundHandler())
+			server.Close()
+			return server
+		},
+		"first server answers with an error of its own": func() *httptest.Server {
+			return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				http.Error(w, "Failed to save match", http.StatusInternalServerError)
+			}))
+		},
+		"first server does not answer in time": func() *httptest.Server {
+			return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				time.Sleep(300 * time.Millisecond)
+			}))
+		},
+	}
+
+	for name, newBrokenServer := range cases {
+		t.Run(name, func(t *testing.T) {
+			m := newTestManager()
+			m.httpClient.Timeout = 100 * time.Millisecond
+			a, b := twoQueuedPlayers(m)
+
+			broken := newBrokenServer()
+			defer broken.Close()
+
+			var working *httptest.Server
+			working = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				var payload CreateMatchRequest
+				require.NoError(t, json.NewDecoder(r.Body).Decode(&payload))
+
+				assert.Equal(t, addrOf(working), payload.Server)
+
+				w.WriteHeader(http.StatusCreated)
+			}))
+			defer working.Close()
+
+			gameServers := &fixedServers{addrs: []string{addrOf(broken), addrOf(working)}}
+			m.Servers = gameServers
+
+			assert.True(t, m.CreateMatchedSession("a", "b", "chess"))
+
+			assert.Equal(t, []string{addrOf(broken)}, gameServers.failed)
+			assert.Equal(t, []string{addrOf(working)}, gameServers.ok)
+
+			require.NotNil(t, a.session)
+			assert.Equal(t, a.session, b.session)
+		})
+	}
+}
+
+func TestCreateMatchedSessionGivesUpWhenEveryServerFails(t *testing.T) {
+	m := newTestManager()
+	a, b := twoQueuedPlayers(m)
+
+	newFailing := func() *httptest.Server {
+		return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			http.Error(w, "broken", http.StatusInternalServerError)
+		}))
+	}
+	first, second := newFailing(), newFailing()
+	defer first.Close()
+	defer second.Close()
+
+	gameServers := &fixedServers{addrs: []string{addrOf(first), addrOf(second)}}
+	m.Servers = gameServers
+
+	assert.False(t, m.CreateMatchedSession("a", "b", "chess"))
+
+	// Each server is tried once
+	assert.Equal(t, []string{addrOf(first), addrOf(second)}, gameServers.failed)
+	assert.Empty(t, gameServers.ok)
+
+	assert.Nil(t, a.session)
+	assert.Nil(t, b.session)
+	assert.Empty(t, m.session)
+}
+
+// A game server that answers no (4xx) is not left out, and no other server is tried.
+func TestCreateMatchedSessionRejectionIsNotSentToTheNextServer(t *testing.T) {
+	for _, status := range []int{http.StatusConflict, http.StatusBadRequest} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			m := newTestManager()
+			a, b := twoQueuedPlayers(m)
+
+			rejecting := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				http.Error(w, "no", status)
+			}))
+			defer rejecting.Close()
+
+			secondWasAsked := false
+			second := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				secondWasAsked = true
+				w.WriteHeader(http.StatusCreated)
+			}))
+			defer second.Close()
+
+			gameServers := &fixedServers{addrs: []string{addrOf(rejecting), addrOf(second)}}
+			m.Servers = gameServers
+
+			assert.False(t, m.CreateMatchedSession("a", "b", "chess"))
+
+			assert.False(t, secondWasAsked)
+			assert.Empty(t, gameServers.failed)
+			assert.Empty(t, gameServers.ok)
+
+			assert.Nil(t, a.session)
+			assert.Nil(t, b.session)
+			assert.Empty(t, m.session)
+		})
+	}
 }
 
 // ----------------------------------------------------

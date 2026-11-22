@@ -2,6 +2,7 @@ package manager
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -10,8 +11,6 @@ import (
 	"matchmaker/internal/consts"
 	"matchmaker/internal/queue"
 	"net/http"
-	"os"
-	"time"
 
 	kivik "github.com/go-kivik/kivik/v4"
 	"github.com/gorilla/websocket"
@@ -31,6 +30,9 @@ func NewManager(users *kivik.DB) *Manager {
 		session: make(map[string]*Session),
 		waiting: make(map[string]*Client),
 		Users:   users,
+		httpClient: &http.Client{
+			Timeout: consts.GameServerTimeout,
+		},
 	}
 }
 
@@ -231,74 +233,18 @@ func (m *Manager) CreateMatchedSession(
 
 	m.mu.Unlock()
 
-	payload := CreateMatchRequest{
+	created := m.createOnGameServer(CreateMatchRequest{
 		ID:   sessionID,
 		Game: game,
 		Players: []string{
 			playerAID,
 			playerBID,
 		},
-	}
-
-	body, err := json.Marshal(payload)
-	if err != nil {
-		log.Printf("Failed to encode match request: %v", err)
+	})
+	if !created {
 		m.undoSession(session)
 		return false
 	}
-
-	url := os.Getenv(consts.SpillserverURL)
-	if url == "" {
-		log.Printf(
-			"Cannot notify game server: environment variable %q is empty",
-			consts.SpillserverURL,
-		)
-		m.undoSession(session)
-		return false
-	}
-
-	client := &http.Client{
-		Timeout: 10 * time.Second,
-	}
-
-	req, err := http.NewRequest(
-		http.MethodPost,
-		url,
-		bytes.NewReader(body),
-	)
-	if err != nil {
-		log.Printf("Failed to create match request: %v", err)
-		m.undoSession(session)
-		return false
-	}
-
-	req.Header.Set("Content-Type", "application/json")
-
-	resp, err := client.Do(req)
-	if err != nil {
-		log.Printf("Failed to call game server: %v", err)
-		m.undoSession(session)
-		return false
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		responseBody, _ := io.ReadAll(resp.Body)
-		log.Printf(
-			"Game server rejected session %s: status=%s body=%s",
-			sessionID,
-			resp.Status,
-			string(responseBody),
-		)
-		m.undoSession(session)
-		return false
-	}
-
-	log.Printf(
-		"Spillserver confirmed session %s (status=%s)",
-		sessionID,
-		resp.Status,
-	)
 
 	// Spillserver confirmed. Now finalize the match.
 	m.mu.Lock()
@@ -355,6 +301,117 @@ func (m *Manager) CreateMatchedSession(
 	)
 
 	return true
+}
+
+type matchOutcome int
+
+const (
+	matchCreated      matchOutcome = iota
+	matchRejected                  // the game server answered no (4xx)
+	serverUnreachable              // no answer, or a 5xx
+)
+
+// createOnGameServer tries the game servers for the game in turn until one
+// creates the match.
+func (m *Manager) createOnGameServer(match CreateMatchRequest) bool {
+	if m.Servers == nil {
+		log.Println("Cannot create match: the list of game servers is not set up")
+		return false
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), consts.ServerListTimeout)
+	addrs, err := m.Servers.Candidates(ctx, match.Game)
+	cancel()
+	if err != nil {
+		log.Printf("Cannot create match: %v", err)
+		return false
+	}
+	if len(addrs) == 0 {
+		log.Printf(
+			"Cannot create match: %s/%s has no game server for %q",
+			consts.ConfigDB, consts.ServersDoc, match.Game,
+		)
+		return false
+	}
+
+	for _, addr := range addrs {
+		match.Server = addr
+
+		switch m.postMatch(addr, match) {
+		case matchCreated:
+			m.Servers.MarkOK(addr)
+			return true
+
+		case matchRejected:
+			// Not offered to the next server
+			return false
+
+		case serverUnreachable:
+			m.Servers.MarkFailed(addr)
+		}
+	}
+
+	log.Printf(
+		"No game server could create session %s (%s), tried %d",
+		match.ID, match.Game, len(addrs),
+	)
+	return false
+}
+
+func (m *Manager) postMatch(addr string, match CreateMatchRequest) matchOutcome {
+	body, err := json.Marshal(match)
+	if err != nil {
+		log.Printf("Failed to encode match request: %v", err)
+		return matchRejected
+	}
+
+	req, err := http.NewRequest(
+		http.MethodPost,
+		"http://"+addr+consts.MATCH_PATH,
+		bytes.NewReader(body),
+	)
+	if err != nil {
+		log.Printf("Failed to create match request for game server %s: %v", addr, err)
+		return serverUnreachable
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	client := m.httpClient
+	if client == nil {
+		client = &http.Client{Timeout: consts.GameServerTimeout}
+	}
+
+	resp, err := client.Do(req)
+	if err != nil {
+		log.Printf("Game server %s did not answer: %v", addr, err)
+		return serverUnreachable
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		log.Printf(
+			"Spillserver %s confirmed session %s (status=%s)",
+			addr,
+			match.ID,
+			resp.Status,
+		)
+		return matchCreated
+	}
+
+	responseBody, _ := io.ReadAll(resp.Body)
+	log.Printf(
+		"Game server %s rejected session %s: status=%s body=%s",
+		addr,
+		match.ID,
+		resp.Status,
+		string(responseBody),
+	)
+
+	if resp.StatusCode >= 500 {
+		return serverUnreachable
+	}
+	return matchRejected
 }
 
 func (m *Manager) undoSession(session *Session) {
