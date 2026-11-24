@@ -66,8 +66,15 @@ func TestUserStatsFiltersMatchesAndCalculatesWinRate(t *testing.T) {
 		)})
 	dbMock.ExpectFind().
 		WithQuery(map[string]interface{}{
-			"selector": map[string]interface{}{"game": "ticTacToe"},
-			"limit":    statsPageSize,
+			"selector": map[string]interface{}{
+				"game": "ticTacToe",
+				"players": map[string]interface{}{
+					"$elemMatch": map[string]interface{}{
+						"$eq": "alice",
+					},
+				},
+			},
+			"limit": statsPageSize,
 		}).
 		WillReturn(rows)
 

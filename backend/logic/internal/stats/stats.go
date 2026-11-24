@@ -49,10 +49,15 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 	wins := 0
 	bookmark := ""
 	for {
-		// We use this query such that CouchDB can return all data containing the gameID
+		// We use this query such that CouchDB can return all data containing the gameID for a player
 		query := map[string]interface{}{
 			"selector": map[string]interface{}{
 				"game": gameID,
+				"players": map[string]interface{}{
+					"$elemMatch": map[string]interface{}{
+						"$eq": playerID,
+					},
+				},
 			},
 			"limit": statsPageSize,
 		}
