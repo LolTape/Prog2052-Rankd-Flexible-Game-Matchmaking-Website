@@ -114,17 +114,25 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 				log.Printf("Skipping match %s with unknown winner %q", match.ID, match.Winner)
 				continue
 			}
-		
+
+			var userElo *EloChange
+			if playerIndex == 1 {
+				userElo = newEloChange(match.Player2OldElo, match.Player2NewElo)
+			} else {
+				userElo = newEloChange(match.Player1OldElo, match.Player1NewElo)
+			}
+
 			matches = append(matches, MatchStats{
-			MatchID:  match.ID,
-			Opponent: match.Players[1-playerIndex],
-			Result:   result,
-			Player1NewElo: match.Player1NewElo,
-			Player1OldElo: match.Player1OldElo,
-			Player2NewElo: match.Player2NewElo,
-			Player2OldElo: match.Player2OldElo,
-		})
-	}
+				MatchID:       match.ID,
+				Opponent:      match.Players[1-playerIndex],
+				Result:        result,
+				Player1NewElo: eloValue(match.Player1NewElo),
+				Player1OldElo: eloValue(match.Player1OldElo),
+				Player2NewElo: eloValue(match.Player2NewElo),
+				Player2OldElo: eloValue(match.Player2OldElo),
+				UserElo:       userElo,
+			})
+		}
 
 		if err := rows.Err(); err != nil {
 			rows.Close()
@@ -169,6 +177,22 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewEncoder(w).Encode(response); err != nil {
 		log.Println("Failed to encode stats response:", err)
 	}
+}
+
+// Finds if old and/or new ELO is valid or not
+func newEloChange(oldElo, newElo *int) *EloChange {
+	if oldElo == nil || newElo == nil {
+		return nil
+	}
+	return &EloChange{Old: *oldElo, New: *newElo}
+}
+
+// Converts a pointer value to an int to preserve the fields integer shape.
+func eloValue(value *int) int {
+	if value == nil {
+		return 0
+	}
+	return *value
 }
 
 // Removes finished games from matchlogg and moves it to statistikk db

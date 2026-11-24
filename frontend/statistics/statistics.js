@@ -119,7 +119,12 @@ function updateHistory(history) {
             `result-${game.result.toLowerCase()}`
         );
 
-        item.append(opponent, result);
+        const userElo = document.createElement("span");
+        userElo.textContent = game.userElo
+            ? `Elo: ${game.userElo.old} → ${game.userElo.new}`
+            : "Elo unavailable";
+
+        item.append(opponent, result, userElo);
         historyList.appendChild(item);
     });
 }
