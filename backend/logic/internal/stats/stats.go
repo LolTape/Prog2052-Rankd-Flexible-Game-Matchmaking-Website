@@ -115,22 +115,19 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 
-			var userElo *EloChange
+			player1Elo := newEloChange(match.Player1OldElo, match.Player1NewElo)
+			player2Elo := newEloChange(match.Player2OldElo, match.Player2NewElo)
+			userElo, opponentElo := player1Elo, player2Elo
 			if playerIndex == 1 {
-				userElo = newEloChange(match.Player2OldElo, match.Player2NewElo)
-			} else {
-				userElo = newEloChange(match.Player1OldElo, match.Player1NewElo)
+				userElo, opponentElo = player2Elo, player1Elo
 			}
 
 			matches = append(matches, MatchStats{
-				MatchID:       match.ID,
-				Opponent:      match.Players[1-playerIndex],
-				Result:        result,
-				Player1NewElo: eloValue(match.Player1NewElo),
-				Player1OldElo: eloValue(match.Player1OldElo),
-				Player2NewElo: eloValue(match.Player2NewElo),
-				Player2OldElo: eloValue(match.Player2OldElo),
-				UserElo:       userElo,
+				MatchID:     match.ID,
+				Opponent:    match.Players[1-playerIndex],
+				Result:      result,
+				UserElo:     userElo,
+				OpponentElo: opponentElo,
 			})
 		}
 
@@ -188,13 +185,6 @@ func newEloChange(oldElo, newElo *int) *EloChange {
 }
 
 // Converts a pointer value to an int to preserve the fields integer shape.
-func eloValue(value *int) int {
-	if value == nil {
-		return 0
-	}
-	return *value
-}
-
 // Removes finished games from matchlogg and moves it to statistikk db
 func (h *Handler) ArchiveMatch(ctx context.Context) error {
 	query := map[string]interface{}{

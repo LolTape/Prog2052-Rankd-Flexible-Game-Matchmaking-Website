@@ -22,14 +22,11 @@ type Match struct {
 }
 
 type MatchStats struct {
-	MatchID       string     `json:"matchId"`
-	Opponent      string     `json:"opponent"`
-	Result        string     `json:"result"`
-	Player1NewElo int        `json:"player1NewElo"`
-	Player2NewElo int        `json:"player2NewElo"`
-	Player1OldElo int        `json:"player1OldElo"`
-	Player2OldElo int        `json:"player2OldElo"`
-	UserElo       *EloChange `json:"userElo,omitempty"`
+	MatchID     string     `json:"matchId"`
+	Opponent    string     `json:"opponent"`
+	Result      string     `json:"result"`
+	UserElo     *EloChange `json:"userElo,omitempty"`
+	OpponentElo *EloChange `json:"opponentElo,omitempty"`
 }
 
 type EloChange struct {
