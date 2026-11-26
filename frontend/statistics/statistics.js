@@ -119,7 +119,21 @@ function updateHistory(history) {
             `result-${game.result.toLowerCase()}`
         );
 
-        item.append(opponent, result);
+        const eloChanges = document.createElement("div");
+        eloChanges.classList.add("history-elos");
+
+        const userElo = document.createElement("span");
+        userElo.textContent = game.userElo
+            ? `You: ${game.userElo.old} → ${game.userElo.new}`
+            : "You: Elo unavailable";
+
+        const opponentElo = document.createElement("span");
+        opponentElo.textContent = game.opponentElo
+            ? `${game.opponent}: ${game.opponentElo.old} → ${game.opponentElo.new}`
+            : `${game.opponent}: Elo unavailable`;
+
+        eloChanges.append(userElo, opponentElo);
+        item.append(opponent, result, eloChanges);
         historyList.appendChild(item);
     });
 }

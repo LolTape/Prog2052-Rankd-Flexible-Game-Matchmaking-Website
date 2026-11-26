@@ -79,6 +79,14 @@
     background: #ffffff;
 }
 
+.history-elos {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: right;
+    font-size: 0.85rem;
+}
+
 .history-list {
     scrollbar-color: #94a3b8 transparent;
     scrollbar-width: thin;

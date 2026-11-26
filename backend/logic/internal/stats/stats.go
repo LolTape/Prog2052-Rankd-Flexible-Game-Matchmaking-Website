@@ -49,10 +49,15 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 	wins := 0
 	bookmark := ""
 	for {
-		// We use this query such that CouchDB can return all data containing the gameID
+		// We use this query such that CouchDB can return all data containing the gameID for a player
 		query := map[string]interface{}{
 			"selector": map[string]interface{}{
 				"game": gameID,
+				"players": map[string]interface{}{
+					"$elemMatch": map[string]interface{}{
+						"$eq": playerID,
+					},
+				},
 			},
 			"limit": statsPageSize,
 		}
@@ -109,17 +114,22 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 				log.Printf("Skipping match %s with unknown winner %q", match.ID, match.Winner)
 				continue
 			}
-		
+
+			player1Elo := newEloChange(match.Player1OldElo, match.Player1NewElo)
+			player2Elo := newEloChange(match.Player2OldElo, match.Player2NewElo)
+			userElo, opponentElo := player1Elo, player2Elo
+			if playerIndex == 1 {
+				userElo, opponentElo = player2Elo, player1Elo
+			}
+
 			matches = append(matches, MatchStats{
-			MatchID:  match.ID,
-			Opponent: match.Players[1-playerIndex],
-			Result:   result,
-			Player1NewElo: match.Player1NewElo,
-			Player1OldElo: match.Player1OldElo,
-			Player2NewElo: match.Player2NewElo,
-			Player2OldElo: match.Player2OldElo,
-		})
-	}
+				MatchID:     match.ID,
+				Opponent:    match.Players[1-playerIndex],
+				Result:      result,
+				UserElo:     userElo,
+				OpponentElo: opponentElo,
+			})
+		}
 
 		if err := rows.Err(); err != nil {
 			rows.Close()
@@ -166,6 +176,15 @@ func (h *Handler) UserStats(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// Finds if old and/or new ELO is valid or not
+func newEloChange(oldElo, newElo *int) *EloChange {
+	if oldElo == nil || newElo == nil {
+		return nil
+	}
+	return &EloChange{Old: *oldElo, New: *newElo}
+}
+
+// Converts a pointer value to an int to preserve the fields integer shape.
 // Removes finished games from matchlogg and moves it to statistikk db
 func (h *Handler) ArchiveMatch(ctx context.Context) error {
 	query := map[string]interface{}{
