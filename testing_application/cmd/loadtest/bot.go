@@ -130,6 +130,10 @@ func login(ctx context.Context, cfg *config, username string) (string, error) {
 	}
 	defer resp.Body.Close()
 
+	// Redirects are not followed, so a site that sends http on to https ends here
+	if location := resp.Header.Get("Location"); location != "" && resp.StatusCode >= 300 && resp.StatusCode < 400 {
+		return "", &redirectError{status: resp.Status, location: location}
+	}
 	if resp.StatusCode != http.StatusOK {
 		return "", errors.New(answer(resp))
 	}
@@ -141,6 +145,16 @@ func login(ctx context.Context, cfg *config, username string) (string, error) {
 		}
 	}
 	return "", fmt.Errorf("the login answer has no %s cookie", sessionCookie)
+}
+
+// redirectError is a login that was answered with a redirect to another address.
+type redirectError struct {
+	status   string
+	location string
+}
+
+func (e *redirectError) Error() string {
+	return fmt.Sprintf("%s, to %s", e.status, e.location)
 }
 
 // logout is not tied to the context of the run, so it also works after Ctrl-C.

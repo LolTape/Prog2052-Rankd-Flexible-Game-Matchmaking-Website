@@ -258,7 +258,7 @@ func RemovePlayerFromQueue(playerID string) bool {
 }
 
 // findMatches pairs up the players of a game in the order they joined the queue: every player gets the first one after
-//them who is close enough in rating and not paired yet.
+// them who is close enough in rating and not paired yet.
 func findMatches(players []model.QueueEntry, game string, now time.Time) [][2]string {
 	var matches [][2]string
 	paired := make([]bool, len(players))
