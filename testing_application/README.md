@@ -91,4 +91,4 @@ Good to know:
 - With an odd number of users, one is left without an opponent and gives up after `-queue-timeout`.
 - A longer `-think`, for example `5s`, makes the games last longer, so more matches are open at the same time.
 
-The planned games are in `internal/tictactoe`. `go test ./internal/...` runs their tests. To test against other games you have to add a file for that game here. 
+The planned games are in `internal/tictactoe`. `go test ./internal/...` runs their tests. To test against other games you have to add a file for that game here. Since there currently is no rules on the spillserver, the games will go through, even when we choose battleship, and the bots play tic-tac-toe. 
