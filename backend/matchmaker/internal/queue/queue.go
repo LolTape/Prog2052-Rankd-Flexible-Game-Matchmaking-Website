@@ -16,6 +16,10 @@ import (
 var (
 	playerQueue []model.QueueEntry
 	queueMutex  sync.Mutex
+
+	// The games that have a matching round running right now
+	roundsRunning = map[string]bool{}
+	roundsMutex   sync.Mutex
 )
 
 func addPlayerToQueue(playerID string, elo int, game string) bool {
@@ -48,53 +52,12 @@ func (h *Handler) GetQueue() []model.QueueEntry {
 	return result
 }
 
-func (h *Handler) GetMatch(game string) []string {
+// GetMatches returns every pair in the queue of a game that can be matched right now. A player is in at most one pair.
+func (h *Handler) GetMatches(game string) [][2]string {
 	queueMutex.Lock()
 	defer queueMutex.Unlock()
 
-	n := len(playerQueue)
-	if n < 2 {
-		return nil
-	}
-
-	now := time.Now()
-
-	for i := 0; i < n-1; i++ {
-		if playerQueue[i].Game != game {
-			continue
-		}
-		for j := i + 1; j < n; j++ {
-			if playerQueue[j].Game != game {
-				continue
-			}
-			differenceI := allowedDifference(playerQueue[i], now)
-			differenceJ := allowedDifference(playerQueue[j], now)
-
-			difference := differenceI
-			if differenceJ > difference {
-				difference = differenceJ
-			}
-			log.Printf(
-				"Checking match between %q (ELO: %d) and %q (ELO: %d) with allowed difference %.2f",
-				playerQueue[i].PlayerID, playerQueue[i].ELO,
-				playerQueue[j].PlayerID, playerQueue[j].ELO,
-				difference)
-			if matchmaking.CheckMatch(
-				playerQueue[i],
-				playerQueue[j],
-				difference,
-			) {
-				match := []string{
-					playerQueue[i].PlayerID,
-					playerQueue[j].PlayerID,
-				}
-
-				return match
-			}
-		}
-	}
-
-	return nil
+	return findMatches(playerQueue, game, time.Now())
 }
 
 func allowedDifference(entry model.QueueEntry, now time.Time) float64 {
@@ -116,35 +79,79 @@ func allowedDifference(entry model.QueueEntry, now time.Time) float64 {
 	return difference
 }
 
-// matchAndNotify finds a match and asks the WebSocket manager
-// to create a session and notify both players.
+// How many sessions in a row may fail before a round gives up. When none can be created the game server is most likely
+// the problem, and every attempt waits for its timeout.
+const maxFailedInARow = 3
+
+// matchAndNotify finds every match in the queue of a game, and asks the
+// WebSocket manager to create a session for each and notify the players.
 func (h *Handler) matchAndNotify(game string) {
 	if h.Notifier == nil {
 		log.Println("No WebSocket match notifier configured")
 		return
 	}
 
-	match := h.GetMatch(game)
-	if len(match) != 2 {
+	// One round per game at a time. If the last round of this game is still
+	// working, this one is skipped and the next tick tries again.
+	if !startRound(game) {
 		return
 	}
+	defer endRound(game)
 
-	ok := h.Notifier.CreateMatchedSession(
-		match[0],
-		match[1],
-		game,
-	)
+	failedInARow := 0
 
-	if !ok {
-		log.Printf(
-			"Could not create session for players %q and %q",
+	for _, match := range h.GetMatches(game) {
+		ok := h.Notifier.CreateMatchedSession(
 			match[0],
 			match[1],
+			game,
 		)
-		return
+
+		if !ok {
+			log.Printf(
+				"Could not create session for players %q and %q",
+				match[0],
+				match[1],
+			)
+
+			// The two stay in the queue for the next round. The other pairs
+			// are still tried, so one pair cannot hold up everyone else.
+			failedInARow++
+			if failedInARow == maxFailedInARow {
+				log.Printf(
+					"Stopped matching %q for this round: %d sessions in a row could not be created",
+					game,
+					failedInARow,
+				)
+				return
+			}
+			continue
+		}
+
+		failedInARow = 0
+		log.Printf("Match created for players %s and %s", match[0], match[1])
+	}
+}
+
+// startRound marks a game as being matched. It returns false when a round
+// for the game is running already.
+func startRound(game string) bool {
+	roundsMutex.Lock()
+	defer roundsMutex.Unlock()
+
+	if roundsRunning[game] {
+		return false
 	}
 
-	log.Printf("Match created for players %s and %s", match[0], match[1])
+	roundsRunning[game] = true
+	return true
+}
+
+func endRound(game string) {
+	roundsMutex.Lock()
+	defer roundsMutex.Unlock()
+
+	delete(roundsRunning, game)
 }
 
 func (h *Handler) RemoveFromQueue(w http.ResponseWriter, r *http.Request, playerID string) {
@@ -167,8 +174,9 @@ func (h *Handler) StartMatchmakingWorker() {
 	for range ticker.C {
 		games := getQueuedGames()
 
+		// Every game on its own goroutine, so a game with a slow game server does not hold up potential others.
 		for _, game := range games {
-			h.matchAndNotify(game)
+			go h.matchAndNotify(game)
 		}
 	}
 }
@@ -249,39 +257,48 @@ func RemovePlayerFromQueue(playerID string) bool {
 	return false
 }
 
-func findMatch(players []model.QueueEntry, game string) []string {
-	if len(players) < 2 {
-		return nil
-	}
+// findMatches pairs up the players of a game in the order they joined the queue: every player gets the first one after
+//them who is close enough in rating and not paired yet.
+func findMatches(players []model.QueueEntry, game string, now time.Time) [][2]string {
+	var matches [][2]string
+	paired := make([]bool, len(players))
 
-	now := time.Now()
-
-	for i := 0; i < len(players)-1; i++ {
-		if players[i].Game != game {
+	for i := range players {
+		if paired[i] || players[i].Game != game {
 			continue
 		}
 
 		for j := i + 1; j < len(players); j++ {
-			if players[j].Game != game {
+			if paired[j] || players[j].Game != game {
 				continue
 			}
 
-			differenceI := allowedDifference(players[i], now)
-			differenceJ := allowedDifference(players[j], now)
-
-			difference := differenceI
-			if differenceJ > difference {
-				difference = differenceJ
-			}
+			// The one who has waited the longest decides how far apart they can be
+			difference := max(
+				allowedDifference(players[i], now),
+				allowedDifference(players[j], now),
+			)
 
 			if matchmaking.CheckMatch(players[i], players[j], difference) {
-				return []string{
+				matches = append(matches, [2]string{
 					players[i].PlayerID,
 					players[j].PlayerID,
-				}
+				})
+				paired[i], paired[j] = true, true
+				break
 			}
 		}
 	}
 
-	return nil
+	return matches
+}
+
+// findMatch returns the first match in the queue of a game, or nil.
+func findMatch(players []model.QueueEntry, game string) []string {
+	matches := findMatches(players, game, time.Now())
+	if len(matches) == 0 {
+		return nil
+	}
+
+	return matches[0][:]
 }
