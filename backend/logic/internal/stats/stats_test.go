@@ -6,6 +6,7 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -50,10 +51,10 @@ func TestUserStatsFiltersMatchesAndCalculatesWinRate(t *testing.T) {
 
 	rows := mockdb.NewRows().
 		AddRow(&driver.Row{Doc: strings.NewReader(
-			`{"_id":"win","game":"ticTacToe","players":["alice","bob"],"winner":"player1","status":"finished"}`,
+			`{"_id":"win","game":"ticTacToe","players":["alice","bob"],"winner":"player1","status":"finished","player1OldElo":1000,"player1NewElo":1025,"player2OldElo":900,"player2NewElo":875}`,
 		)}).
 		AddRow(&driver.Row{Doc: strings.NewReader(
-			`{"_id":"loss","game":"ticTacToe","players":["carol","alice"],"winner":"player1","status":"finished"}`,
+			`{"_id":"loss","game":"ticTacToe","players":["carol","alice"],"winner":"player1","status":"finished","player1OldElo":1200,"player1NewElo":1225,"player2OldElo":1300,"player2NewElo":1275}`,
 		)}).
 		AddRow(&driver.Row{Doc: strings.NewReader(
 			`{"_id":"draw","game":"ticTacToe","players":["alice","dave"],"winner":"draw","status":"finished"}`,
@@ -66,8 +67,15 @@ func TestUserStatsFiltersMatchesAndCalculatesWinRate(t *testing.T) {
 		)})
 	dbMock.ExpectFind().
 		WithQuery(map[string]interface{}{
-			"selector": map[string]interface{}{"game": "ticTacToe"},
-			"limit":    statsPageSize,
+			"selector": map[string]interface{}{
+				"game": "ticTacToe",
+				"players": map[string]interface{}{
+					"$elemMatch": map[string]interface{}{
+						"$eq": "alice",
+					},
+				},
+			},
+			"limit": statsPageSize,
 		}).
 		WillReturn(rows)
 
@@ -104,9 +112,25 @@ func TestUserStatsFiltersMatchesAndCalculatesWinRate(t *testing.T) {
 	}
 
 	want := map[string]MatchStats{
-		"win":  {MatchID: "win", Opponent: "bob", Result: "win"},
-		"loss": {MatchID: "loss", Opponent: "carol", Result: "loss"},
-		"draw": {MatchID: "draw", Opponent: "dave", Result: "draw"},
+		"win": {
+			MatchID:     "win",
+			Opponent:    "bob",
+			Result:      "win",
+			UserElo:     &EloChange{Old: 1000, New: 1025},
+			OpponentElo: &EloChange{Old: 900, New: 875},
+		},
+		"loss": {
+			MatchID:     "loss",
+			Opponent:    "carol",
+			Result:      "loss",
+			UserElo:     &EloChange{Old: 1300, New: 1275},
+			OpponentElo: &EloChange{Old: 1200, New: 1225},
+		},
+		"draw": {
+			MatchID:  "draw",
+			Opponent: "dave",
+			Result:   "draw",
+		},
 	}
 	for _, match := range got.Matches {
 		expected, ok := want[match.MatchID]
@@ -114,7 +138,7 @@ func TestUserStatsFiltersMatchesAndCalculatesWinRate(t *testing.T) {
 			t.Errorf("unexpected match in response: %+v", match)
 			continue
 		}
-		if match != expected {
+		if !reflect.DeepEqual(match, expected) {
 			t.Errorf("match %q = %+v, want %+v", match.MatchID, match, expected)
 		}
 	}
@@ -219,7 +243,7 @@ func TestSaveToStatistikkCopiesTheWholeDocument(t *testing.T) {
 	if err := handler.Statistikk.Get(context.Background(), "match-1").ScanDoc(&typed); err != nil {
 		t.Fatalf("could not read the archived match as a Match: %v", err)
 	}
-	if typed.Winner != "player1" || typed.Player1NewElo != 1025 || len(typed.Players) != 2 {
+	if typed.Winner != "player1" || typed.Player1NewElo == nil || *typed.Player1NewElo != 1025 || len(typed.Players) != 2 {
 		t.Errorf("archived match = %+v", typed)
 	}
 }
