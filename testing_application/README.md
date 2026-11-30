@@ -3,7 +3,8 @@
 This README explains scripts for testing rankd.
 
 They are as follows:
-- seedusers: This script is primarily used to create or delete test users. 
+- `seedusers` sets up and cleans up test data in CouchDB.
+- `loadtest` plays tic-tac-toe as the test users to put load on the site.
 
 ## seedusers
 
@@ -55,3 +56,39 @@ Other test scripts in this module can get them from `internal/testusers`: `Name(
 - Do not clear `matchlogg` while matches are being played. The game server and the router read the match from it.
 - `create` stops with an error if a test user exists with another password. Run it with `-reset` to replace that user.
 - The test users have a known password, so delete them when they are not needed.
+
+## loadtest
+
+```
+go run ./cmd/loadtest -url http://<ip-address>:port(if needed)
+```
+
+Every selected test user does what a browser does: logs in, joins the tic-tac-toe queue, plays the match it gets and logs out. All the users run at the same time. It only talks to the site, so it needs no `.env`, but the test users have to exist (`seedusers create`).
+
+| Flag | Default | What it does                                                                                            |
+|---|---|---------------------------------------------------------------------------------------------------------|
+| `-url` | `http://10.212.171.182` | Address of the site.                                                                                    |
+| `-users` | `1-50` | The test users to run, for example `1-20`. This allows us to run on multiple machines at the same time. |
+| `-rounds` | `1` | Games per user, each with a login before and a logout after.                                            |
+| `-think` | `500ms` | Pause before every move. Write it as a number with a unit (ms, s, m), example: 500ms, 2s, 3m            |
+| `-pattern` | `mixed` | How the games end: `xwins`, `owins`, `draw`, or `mixed` for all three.                                  |
+| `-queue-timeout` | `3m` | How long a user waits in the queue before it gives up.                                                  |
+| `-game` | looked up | Id of the game to queue for. Without it, the game with the module `tic-tac-toe` is used.                |
+
+Two or more programs can run at the same time when they have users of their own:
+
+```
+go run ./cmd/loadtest -url http://10.212.171.182 -users 1-20
+go run ./cmd/loadtest -url http://10.212.171.182 -users 21-50
+```
+
+Good to know:
+
+- The programs share the queue of the site, so their users meet each other, and real players who are in the queue.
+- Do not give two programs the same users. A user can only be in the queue once.
+- The run ends with a summary: logins, games, results, how long each step took, and the problems. The exit code is 0 only when every user played every game.
+- Ctrl-C stops in an orderly way: users leave the queue, matches that have started are played to the end and everybody is logged out. Ctrl-C again stops at once.
+- With an odd number of users, one is left without an opponent and gives up after `-queue-timeout`.
+- A longer `-think`, for example `5s`, makes the games last longer, so more matches are open at the same time.
+
+The planned games are in `internal/tictactoe`. `go test ./internal/...` runs their tests. To test against other games you have to add a file for that game here. 
