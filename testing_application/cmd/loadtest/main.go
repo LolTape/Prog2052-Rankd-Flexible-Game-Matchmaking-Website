@@ -15,6 +15,8 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -62,6 +64,7 @@ func main() {
 	pattern := flag.String("pattern", "mixed", "how the games end: xwins, owins, draw, or mixed for all three")
 	queueTimeout := flag.Duration("queue-timeout", 3*time.Minute, "how long a user waits in the queue before it gives up")
 	game := flag.String("game", "", "id of the game to queue for (default: the game with the module "+ticTacToeModule+")")
+	insecure := flag.Bool("insecure", false, "do not check the certificate of the site, for your own server with a self-signed certificate")
 	flag.Parse()
 
 	if flag.NArg() > 0 {
@@ -72,7 +75,7 @@ func main() {
 	if err != nil {
 		log.Fatal("loadtest: -users: ", err)
 	}
-	cfg, err := newConfig(*site, *pattern)
+	cfg, err := newConfig(*site, *pattern, *insecure)
 	if err != nil {
 		log.Fatal("loadtest: ", err)
 	}
@@ -97,6 +100,9 @@ func main() {
 	count := to - from + 1
 	fmt.Printf("%d test users (%s to %s) against %s\n", count, testusers.Name(from), testusers.Name(to), cfg.site)
 	fmt.Printf("Game %s, pattern %s, games per user %d, %s before every move\n", cfg.game, *pattern, cfg.rounds, cfg.think)
+	if *insecure {
+		fmt.Println("Note: -insecure, the certificate of the site is not checked")
+	}
 	if count%2 == 1 {
 		fmt.Println("Note: an odd number of users, so one can be left without an opponent unless another loadtest is running")
 	}
@@ -151,7 +157,7 @@ func watch(ctx context.Context, stop context.CancelFunc, rep *report, finished <
 	}
 }
 
-func newConfig(site, pattern string) (*config, error) {
+func newConfig(site, pattern string, insecure bool) (*config, error) {
 	parsed, err := url.Parse(strings.TrimRight(site, "/"))
 	if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
 		return nil, fmt.Errorf("-url has to look like http://192.168.0.115:8080, got %q", site)
@@ -167,6 +173,17 @@ func newConfig(site, pattern string) (*config, error) {
 			},
 		},
 		dialer: &websocket.Dialer{HandshakeTimeout: requestTimeout},
+	}
+
+	// A self-signed certificate is not signed by anyone this computer trusts so Go refuses it. With -insecure the
+	//connection is still encrypted, but nothing checks that the server is the one it says it is.
+	if insecure {
+		skip := &tls.Config{InsecureSkipVerify: true}
+
+		transport := http.DefaultTransport.(*http.Transport).Clone()
+		transport.TLSClientConfig = skip
+		cfg.http.Transport = transport
+		cfg.dialer.TLSClientConfig = skip
 	}
 
 	if pattern == "mixed" {
@@ -204,8 +221,7 @@ func parseUsers(text string) (from, to int, err error) {
 func prepare(ctx context.Context, cfg *config, username string) error {
 	token, err := login(ctx, cfg, username)
 	if err != nil {
-		return fmt.Errorf("could not log in as %s at %s: %w\n"+
-			"Check -url, and that the test users exist (go run ./cmd/seedusers create)", username, cfg.site, err)
+		return fmt.Errorf("could not log in as %s at %s: %w\n%s", username, cfg.site, err, hint(err))
 	}
 	defer logout(cfg, token)
 
@@ -218,4 +234,24 @@ func prepare(ctx context.Context, cfg *config, username string) error {
 		return fmt.Errorf("could not find the id of tic-tac-toe, give it with -game: %w", err)
 	}
 	return nil
+}
+
+// hint says what to do about a login that failed before the bots started.
+func hint(err error) string {
+	// The site answered with a redirect, most often from http to https
+	var moved *redirectError
+	if errors.As(err, &moved) {
+		if target, parseErr := url.Parse(moved.location); parseErr == nil && target.Host != "" {
+			return fmt.Sprintf("The site sends the request on to another address. Use -url %s://%s", target.Scheme, target.Host)
+		}
+		return "The site sends the request on to another address. Use that address in -url"
+	}
+
+	// The certificate is self-signed, or made for another name than the one in -url
+	var certificate *tls.CertificateVerificationError
+	if errors.As(err, &certificate) {
+		return "This computer does not trust the certificate of the site. If it is your own server with a self-signed certificate, add -insecure"
+	}
+
+	return "Check -url, and that the test users exist (go run ./cmd/seedusers create)"
 }
