@@ -1,5 +1,6 @@
 const selectedGame = document.getElementById("selectedGame");
 const winRate = document.getElementById("winRate");
+const winRateBar = document.getElementById("winRateBar");
 const totalGamesPlayed = document.getElementById("gamesPlayed");
 const historyList = document.getElementById("historyList");
 const statisticsView = document.getElementById("statistics-view");
@@ -24,6 +25,7 @@ window.addEventListener("game-deselected", () => {
 
     selectedGame.textContent = "Select a game";
     winRate.textContent = "0%";
+    setWinRateBar(0);
     totalGamesPlayed.textContent = "0";
     historyList.replaceChildren();
 });
@@ -107,7 +109,8 @@ function updateHistory(history) {
     history.forEach(game => {
         const item = document.createElement("div");
 
-        item.classList.add("history-item");
+        // history-win, history-loss or history-draw decides the colour of the edge on the left
+        item.classList.add("history-item", `history-${game.result.toLowerCase()}`);
 
         const opponent = document.createElement("span");
         opponent.textContent = game.opponent;
@@ -116,6 +119,7 @@ function updateHistory(history) {
         result.textContent = game.result;
 
         result.classList.add(
+            "history-result",
             `result-${game.result.toLowerCase()}`
         );
 
@@ -138,6 +142,14 @@ function updateHistory(history) {
     });
 }
 
+function setWinRateBar(share) {
+    if (!winRateBar) {
+        return;
+    }
+    const clamped = Math.min(Math.max(Number(share) || 0, 0), 1);
+    winRateBar.style.width = `${clamped * 100}%`;
+}
+
 // Updates statistics based on new received data
 function updateStatistics(data, gameName) {
     // Add game name
@@ -145,13 +157,14 @@ function updateStatistics(data, gameName) {
 
     winRate.textContent = `${(data.winRate * 100).toFixed(1)}%`;
 
+    setWinRateBar(data.winRate);
+
     totalGamesPlayed.textContent = data.totalGamesPlayed;    
 
     // The history between the players (matchlog in our case)
     updateHistory(data.matches);
 }
 
-// TODO: Add the game based on the sidebar
 document.querySelectorAll(".gameId").forEach(button => {
     button.addEventListener("click", () => {
         const gameId = button.dataset.gameId;
