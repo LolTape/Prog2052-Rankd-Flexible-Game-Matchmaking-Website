@@ -32,7 +32,7 @@ func NewManager(users *kivik.DB, matches *kivik.DB) *Manager {
 		session:        make(map[string]*Session),
 		sessionChanged: make(map[string]chan struct{}),
 		sessionWaiters: make(map[string]int),
-		waiting:        make(map[string]*Client), // TODO: To be removed once matchmaking is in place
+		waiting:        make(map[string]*Client), 
 		Users:          users,
 		players:        make(map[string]*Client),
 		Matches:        matches,
@@ -40,8 +40,6 @@ func NewManager(users *kivik.DB, matches *kivik.DB) *Manager {
 }
 
 // Function to create new ID
-// TODO: Kan muligens erstatte med UUID som i autentisering
-// TODO: Ensure that two ids are not the same
 func newID() string {
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {
@@ -372,7 +370,6 @@ func (m *Manager) joinSession(c *Client, game string) {
 
 	// Brukeren venter for en annen bruker før spillet skal starte
 	opponent := m.waiting[game]
-	//TODO: Skal fjernes med matchmaker evt.
 	// Hvis det er ingen client, eller client som venter er den som er her, eller clienten ikke er registrert lenger
 	if opponent == nil || opponent == c || !m.clients[opponent] {
 		m.waiting[game] = c

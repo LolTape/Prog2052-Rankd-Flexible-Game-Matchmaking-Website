@@ -15,7 +15,7 @@ type Manager struct {
 	mu      sync.RWMutex
 	clients map[*Client]bool
 	session map[string]*Session
-	waiting map[string]*Client // TODO: Remove and replace with actual matchmaking system, only for test purposes
+	waiting map[string]*Client 
 	Users   *kivik.DB
 
 	Servers    GameServers

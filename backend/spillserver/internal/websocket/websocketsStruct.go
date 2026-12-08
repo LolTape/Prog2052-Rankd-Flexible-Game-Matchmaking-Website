@@ -15,13 +15,12 @@ type Manager struct {
 	session        map[string]*Session
 	sessionChanged map[string]chan struct{}
 	sessionWaiters map[string]int
-	waiting        map[string]*Client // TODO: Remove and replace with actual matchmaking system, only for test purposes
+	waiting        map[string]*Client 
 	Users          *kivik.DB
 	Matches        *kivik.DB
 	players        map[string]*Client
 }
 
-// TODO: potential remove
 type Room struct {
 	ID      string
 	Clients map[*Client]bool
