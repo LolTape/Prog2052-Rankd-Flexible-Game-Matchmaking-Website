@@ -75,7 +75,7 @@ func (h *Handler) LoginHandler(w http.ResponseWriter, r *http.Request) {
 		Value:    newSession.SessionId,
 		Expires:  newSession.ExpiryAt,
 		HttpOnly: true,
-		Secure:   false,
+		Secure:   true,
 		SameSite: http.SameSiteLaxMode,
 		Path:     consts.DEFAULT_PATH,
 	})

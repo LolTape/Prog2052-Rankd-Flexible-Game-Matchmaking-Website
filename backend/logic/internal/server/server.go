@@ -14,15 +14,13 @@ import (
 )
 
 func MainFunction(port string) {
-	err := godotenv.Load()
-	if err != nil {
-		panic(err)
-	}
-
+	_ = godotenv.Load()
+	
 	// Connect to CouchDB
 	client, err := couchdb.Connect()
 	if err != nil {
-		panic(err)
+		log.Println("Unable to connect to CouchDB");
+		return
 	}
 
 	log.Println("Successfully connected to CouchDB")

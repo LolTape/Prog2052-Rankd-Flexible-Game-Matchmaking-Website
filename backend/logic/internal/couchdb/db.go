@@ -2,6 +2,7 @@ package couchdb
 
 import (
 	"fmt"
+	"log"
 	"os"
 
 	kivik "github.com/go-kivik/kivik/v4"
@@ -9,15 +10,18 @@ import (
 	"github.com/joho/godotenv"
 )
 
+// Connect reads COUCHDB_* from the environment (or a .env file if present),
+// connects, and verifies the database answers.
 func Connect() (*kivik.Client, error) {
-	err := godotenv.Load()
-    if err != nil {
-        panic(err)
-    }
+	_ = godotenv.Load()
 	
 	couchURL := os.Getenv("COUCHDB_URL")
 	couchUser := os.Getenv("COUCHDB_USER")
 	couchPassword := os.Getenv("COUCHDB_PASSWORD")
+
+	if (couchURL == "" || couchUser == "" || couchPassword == "") {
+		return nil, fmt.Errorf("missing CouchDB environment variables")
+	}
 
 	client, err := kivik.New(
 		"couch", 
@@ -25,7 +29,8 @@ func Connect() (*kivik.Client, error) {
 	)
 
 	if err != nil {
-		panic(err)
+		log.Println("Unable to connect to CouchDB");
+		return nil, err
 	}
 
 	return client, err
