@@ -1,8 +1,18 @@
 # rankd
 
----
+## Servers
 
-TODO: Linke til andre readmes hvor vi forklarer hvordan vi spinner opp serverene og forklare andre ting som må forklares.
+Each server has its own README that explains what it does and how to spin it up.
+
+| Server | What it does | README |
+|---|---|---|
+| Router | Serves the frontend, checks the login and forwards requests to the other servers | [backend/router](backend/router/README.md) |
+| Logic | Login, registration and the rest of `/api/` | [backend/logic](backend/logic/README.md) |
+| Matchmaker | Holds the queue and pairs players | [backend/matchmaker](backend/matchmaker/README.md) |
+| Game server | Runs the matches and saves the results | [backend/spillserver](backend/spillserver/README.md) |
+| Test scripts | Test users and the load test | [testing_application](testing_application/README.md) |
+
+---
 
 ## How to add games
 
@@ -152,6 +162,8 @@ The servers do not have a list of games in their code. They use the id of the ga
 - **The game server** takes the game and the two players of a match from the matchmaker. From the browser it only takes who won.
 - The starting rating 500 is a constant in three places, since the servers share no code: `startingElo` in `backend/logic/internal/auth/ratings.go`, `StartingElo` in `backend/matchmaker/internal/consts/consts.go` and `StartingElo` in `backend/spillserver/internal/elo/eloStruct.go`.
 
+---
+
 ## Dark mode
 
 `frontend/js/theme.js` is loaded first in `<body>` on every page. If the user has turned dark mode on in Settings, it puts the class `darkmode` on `<body>` before the page is drawn.
@@ -160,6 +172,8 @@ The servers do not have a list of games in their code. They use the id of the ga
 - A new page needs `<script src="js/theme.js"></script>` as the first thing in `<body>`. It must not be `type="module"`, because modules run after the page is drawn.
 - Other scripts use `window.theme.isDark()` and `window.theme.setDark(true)`.
 - The choice is saved in the user's browser with `localStorage` (key `rankd-dark-mode`). Nothing is saved until the user turns dark mode on, turning it off removes it from storage.
+
+---
 
 ## Settings
 
