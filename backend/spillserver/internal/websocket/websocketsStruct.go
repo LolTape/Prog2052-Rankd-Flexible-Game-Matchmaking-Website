@@ -9,19 +9,17 @@ import (
 )
 
 type Manager struct {
-	// clients ClientList
 	mu             sync.RWMutex
 	clients        map[*Client]bool
 	session        map[string]*Session
 	sessionChanged map[string]chan struct{}
 	sessionWaiters map[string]int
-	waiting        map[string]*Client // TODO: Remove and replace with actual matchmaking system, only for test purposes
+	waiting        map[string]*Client 
 	Users          *kivik.DB
 	Matches        *kivik.DB
 	players        map[string]*Client
 }
 
-// TODO: potential remove
 type Room struct {
 	ID      string
 	Clients map[*Client]bool
@@ -60,9 +58,9 @@ type Session struct {
 
 type CreateMatchRequest struct {
 	ID      string   `json:"id"`
-	Game    string   `json:"game"` // Game name
+	Game    string   `json:"game"` 		// Game name
 	Players []string `json:"players"`
-	Server  string   `json:"server"` // Address from config/servers, with port
+	Server  string   `json:"server"` 	// Address from config/servers, with port
 }
 
 type MatchDocument struct {
