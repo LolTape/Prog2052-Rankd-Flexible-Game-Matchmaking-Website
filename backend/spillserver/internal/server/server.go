@@ -3,7 +3,7 @@ package server
 import (
 	"log"
 	"net/http"
-	"spillserver/couchdb"
+	"spillserver/internal/couchdb"
 	"spillserver/internal/consts"
 	"spillserver/internal/websocket"
 )
