@@ -1,5 +1,6 @@
 const selectedGame = document.getElementById("selectedGame");
 const winRate = document.getElementById("winRate");
+const winRateBar = document.getElementById("winRateBar");
 const totalGamesPlayed = document.getElementById("gamesPlayed");
 const historyList = document.getElementById("historyList");
 const statisticsView = document.getElementById("statistics-view");
@@ -24,6 +25,7 @@ window.addEventListener("game-deselected", () => {
 
     selectedGame.textContent = "Select a game";
     winRate.textContent = "0%";
+    winRateBar.style.width = "0";
     totalGamesPlayed.textContent = "0";
     historyList.replaceChildren();
 });
@@ -107,7 +109,8 @@ function updateHistory(history) {
     history.forEach(game => {
         const item = document.createElement("div");
 
-        item.classList.add("history-item");
+        // history-win, history-loss or history-draw decides the colour of the edge on the left
+        item.classList.add("history-item", `history-${game.result.toLowerCase()}`);
 
         const opponent = document.createElement("span");
         opponent.textContent = game.opponent;
@@ -116,6 +119,7 @@ function updateHistory(history) {
         result.textContent = game.result;
 
         result.classList.add(
+            "history-result",
             `result-${game.result.toLowerCase()}`
         );
 
@@ -144,6 +148,10 @@ function updateStatistics(data, gameName) {
     selectedGame.textContent = gameName;
 
     winRate.textContent = `${(data.winRate * 100).toFixed(1)}%`;
+
+    // The bar under the number fills to the presentage, kept between 0 and 100%
+    const share = Math.min(Math.max(Number(data.winRate) || 0, 0), 1);
+    winRateBar.style.width = `${share * 100}%`;
 
     totalGamesPlayed.textContent = data.totalGamesPlayed;    
 

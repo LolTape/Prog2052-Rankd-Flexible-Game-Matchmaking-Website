@@ -9,8 +9,6 @@
     gap: 16px;
 }
 
-/* The statistics view is hidden while the games view is showing. Needed because
-   display: flex above would otherwise win over the hidden attribute. */
 .statistics-container[hidden] {
     display: none;
 }
@@ -49,6 +47,36 @@
     font-weight: bold;
 }
 
+/* Orange edge on the two stat cards, made like the selected game in the left bar */
+.stat-card {
+    border-left: 4px solid #FB923C;
+}
+
+/* The bar under the win rate. */
+.stat-meter {
+    height: 8px;
+    margin-top: 12px;
+    border-radius: 4px;
+    background: #DDE3EA;
+    overflow: hidden;
+}
+
+.stat-meter span {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: 4px;
+    background: #FB923C;
+    transition: width 0.3s ease;
+}
+
+/* No animation for users who have asked their system for less motion */
+@media (prefers-reduced-motion: reduce) {
+    .stat-meter span {
+        transition: none;
+    }
+}
+
 .statistics-grid {
     display: flex;
     flex: 1;
@@ -70,13 +98,47 @@
 }
 
 .history-item {
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 12px;
     align-items: center;
     padding: 15px;
     margin-bottom: 10px;
+    border-left: 4px solid #CBD5E1;
     border-radius: 8px;
     background: #ffffff;
+    overflow-wrap: anywhere;
+}
+
+.history-win {
+    border-left-color: #FB923C;
+}
+
+/* The result as a badge. The server sends win, loss or draw in lowercase. */
+.history-result {
+    min-width: 52px;
+    padding: 3px 12px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: center;
+    text-transform: capitalize;
+}
+
+.result-win {
+    background: #FFF1E3;
+    color: #C2410C;
+}
+
+.result-loss {
+    background: #E9EEF4;
+    color: #475569;
+}
+
+.result-draw {
+    border-color: #CBD5E1;
+    color: #475569;
 }
 
 .history-elos {
@@ -107,9 +169,33 @@ body.darkmode .game-history {
     color: #ffffff;
 }
 
+body.darkmode .stat-meter {
+    background: #1e2530;
+}
+
 body.darkmode .history-item {
+    border-left-color: #55677B;
     background: #1e2530;
     color: #ffffff;
+}
+
+body.darkmode .history-win {
+    border-left-color: #FB923C;
+}
+
+body.darkmode .result-win {
+    background: rgba(251, 146, 60, 0.18);
+    color: #FDBA74;
+}
+
+body.darkmode .result-loss {
+    background: #2E3B47;
+    color: #A8B7C6;
+}
+
+body.darkmode .result-draw {
+    border-color: #55677B;
+    color: #A8B7C6;
 }
 
 @media (max-width: 640px) {
