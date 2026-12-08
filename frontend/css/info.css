@@ -17,9 +17,11 @@ body {
     overflow-y: auto;
 }
 
-/* The games view and the settings view inside main. The statistics view is styled in statistics/statistics.css. */
+/* The games view, friends view and the settings view inside main. The statistics view is styled in statistics/statistics.css. */
 #games-view,
-#settings-view {
+#settings-view,
+#profile-view,
+#friends-view{
     flex: 1 1 auto;
     align-self: flex-start;
     min-width: 0;
@@ -92,7 +94,7 @@ body.darkmode .info {
 }
 
 /* A game name is short, so it does not need the narrow measure */
-.info-game .info-title {
+.info-game .info-title .info-construction .info-title {
     max-width: none;
 }
 
