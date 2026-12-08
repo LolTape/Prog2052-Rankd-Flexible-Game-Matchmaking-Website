@@ -10,6 +10,8 @@ import (
 	"github.com/joho/godotenv"
 )
 
+// Connect reads COUCHDB_* from the environment (or a .env file if present),
+// connects, and verifies the database answers.
 func Connect() (*kivik.Client, error) {
 	_ = godotenv.Load()
 	
