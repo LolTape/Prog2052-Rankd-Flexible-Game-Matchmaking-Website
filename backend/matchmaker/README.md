@@ -14,6 +14,8 @@ COUCHDB_PASSWORD=couchdb password
 
 The `.env` file must be placed in the root directory of the application.
 
+The Matchmaker retrieves the Spillserver address directly from the database.
+
 ## Building the Docker image
 
 Navigate to the application directory and build the Docker image:
@@ -35,6 +37,19 @@ docker run -d \
   -p 9090:9090 \
   --restart unless-stopped \
   matchmaker:v3.1.6
+```
+
+## Adding to config
+After starting the matchmaker, add its public address and port to the "matchmaker" array in the config/servers CouchDB document. For example:
+```
+  "matchmaker": [
+    "192.168.0.191:8080",
+    "192.168.0.191:9090"
+  ],
+  "matchmakertype": [
+    "ticTacToe",
+    "battleship"
+  ],
 ```
 
 ## Checking logs
