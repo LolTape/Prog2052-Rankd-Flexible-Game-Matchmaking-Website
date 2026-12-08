@@ -71,12 +71,12 @@ A new router has to be added to the HAProxy config file. On the load balancer ma
 2. Open `/etc/haproxy/haproxy.cfg` and add one `server` line for the new router in the backend that lists the routers. The backend name and the addresses below are examples:
 
    ```
-   backend web_servers
+   backend routers
     balance roundrobin
     cookie SERVERID insert indirect nocache secure httponly
     option httpchk GET /healthcheck
     http-check expect status 200
-    server web1 192.168.0.115:8080 check cookie web1
+    server router1 192.168.0.115:8080 check cookie router1
     server <name> <IP-adress>:<PORT> check cookie <name>    # <--- the new router
    ```
 
