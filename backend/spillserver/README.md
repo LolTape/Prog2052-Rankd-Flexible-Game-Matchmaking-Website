@@ -23,6 +23,7 @@ Once the image is successfully built, you can run your docker image:
 ```
 docker run -d \
     --name gameserver_v1 \
+    -e PORT=8080 \
     --env-file  "$PWD/.env" \
     -p 8080:8080 \
     --restart unless-stopped \
