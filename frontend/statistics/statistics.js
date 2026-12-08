@@ -25,7 +25,7 @@ window.addEventListener("game-deselected", () => {
 
     selectedGame.textContent = "Select a game";
     winRate.textContent = "0%";
-    winRateBar.style.width = "0";
+    setWinRateBar(0);
     totalGamesPlayed.textContent = "0";
     historyList.replaceChildren();
 });
@@ -142,6 +142,14 @@ function updateHistory(history) {
     });
 }
 
+function setWinRateBar(share) {
+    if (!winRateBar) {
+        return;
+    }
+    const clamped = Math.min(Math.max(Number(share) || 0, 0), 1);
+    winRateBar.style.width = `${clamped * 100}%`;
+}
+
 // Updates statistics based on new received data
 function updateStatistics(data, gameName) {
     // Add game name
@@ -149,9 +157,7 @@ function updateStatistics(data, gameName) {
 
     winRate.textContent = `${(data.winRate * 100).toFixed(1)}%`;
 
-    // The bar under the number fills to the presentage, kept between 0 and 100%
-    const share = Math.min(Math.max(Number(data.winRate) || 0, 0), 1);
-    winRateBar.style.width = `${share * 100}%`;
+    setWinRateBar(data.winRate);
 
     totalGamesPlayed.textContent = data.totalGamesPlayed;    
 
@@ -159,7 +165,6 @@ function updateStatistics(data, gameName) {
     updateHistory(data.matches);
 }
 
-// TODO: Add the game based on the sidebar
 document.querySelectorAll(".gameId").forEach(button => {
     button.addEventListener("click", () => {
         const gameId = button.dataset.gameId;
