@@ -9,6 +9,8 @@ const mainContent = document.querySelector("#mainContent");
 const gamesView = document.querySelector("#games-view");
 const statisticsView = document.querySelector("#statistics-view");
 const settingsView = document.querySelector("#settings-view");
+const profileView = document.querySelector("#profile-view");
+const friendsView = document.querySelector("#friends-view");
 const matchingButton = document.getElementById("searchForMatch-btn");
 const homeLinks = document.querySelectorAll(".home-link");
 
@@ -236,6 +238,12 @@ function currentView() {
     if (location.hash === "#settings") {
         return "settings";
     }
+    if (location.hash === "#profile") {
+        return "profile";
+    }
+    if (location.hash === "#friends") {
+        return "friends";
+    }
     return "games";
 }
 
@@ -245,6 +253,8 @@ function showView() {
     gamesView.hidden = view !== "games";
     statisticsView.hidden = view !== "statistics";
     settingsView.hidden = view !== "settings";
+    profileView.hidden = view !== "profile";
+    friendsView.hidden = view !== "friends";
 
     // Marks the view in the header
     document.querySelectorAll("#page-top nav a").forEach((link) => {
